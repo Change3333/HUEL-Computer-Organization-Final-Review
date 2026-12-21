@@ -72,11 +72,6 @@ function designFields(s){
  const op=Math.ceil(Math.log2(s.ops)),m=Math.ceil(Math.log2(s.methods)),d=16-op-m,h=2**(d-1);
  return finish(s,ctrl,segments([[op,'操作码',op+' 位','c1'],[m,'寻址',m+' 位','c2'],[d,'地址 D',d+' 位','c3']])+readouts(['可编码操作',2**op+' 种'],['直接寻址','0～'+(h*2-1)],['带符号位移',(-h)+'～'+(h-1)])+explain(`操作码要让 2 的幂至少达到 ${s.ops}，所以取 ${op} 位。寻址方式占 ${m} 位，剩 16−${op}−${m}＝${d} 位。直接寻址覆盖 ${h*2} 个单元。PC 可变时，相对寻址在整个程序中的可达范围还取决于 PC 宽度。`))
 }
-function jTarget(s){
- const ctrl=opts(s,'edge',[[0,'00002000H'],[1,'0FFFFFFCH'],[2,'8FFFFFFCH']],'指令地址')+fields(numeric(s,'target','26 位目标字段的十进制值',0,67108863));
- const pc=[0x2000,0xffffffc,0x8ffffffc][s.edge],next=(pc+4)>>>0,hi=next>>>28,low=s.target*4,dest=hi*2**28+low;
- return finish(s,ctrl,rail([['当前 PC',hex(pc,8)+'H'],['PC＋4',hex(next,8)+'H'],['跳转地址',hex(dest,8)+'H']],2)+segments([[4,'高 4 位',bin(hi,4),'c1'],[26,'指令低 26 位',bin(s.target,26),'c2'],[2,'补零','00','c3']],'widecode')+labelCode('J 型指令字',hex(2*2**26+s.target,8)+'H')+explain(`PC＋4 的最高十六进制位是 ${hex(hi,1)}，低 28 位来自 ${s.target}×4＝${hex(low,7)}H。${s.edge?'本次加 4 跨过了地址边界，照搬原 PC 的最高位会跳错。':'选择边界地址，再比较高 4 位。'}硬件要新增拼接通路，让 PC 输入选择器选它并允许写入。`))
-}
 function subtractionExample(s){
  const {a,e,b,f,round}=s,ctrl=fields(numeric(s,'a','X 尾数分子',-31,31,'/32'),numeric(s,'e','X 真阶',-8,7),numeric(s,'b','Y 尾数分子',-31,31,'/32'),numeric(s,'f','Y 真阶',-8,7))+opts(s,'round',[[1,'0 舍 1 入'],[0,'截断']]);
  const x=complementFloat(a,e,-b,f,round,5),over=x.w>7||x.w< -8;
@@ -91,10 +86,102 @@ function subtractionExample(s){
 }
 
 
+
+function precisionSum(s){
+ const exact=(1n<<BigInt(s.n+1))-1n,word=Number(BigInt.asUintN(32,exact)),i=Number(BigInt.asIntN(32,exact)),f=Math.fround(Number(exact));
+ const ctrl=presets(s,[23,24,30,31,126,127].map(n=>['n＝'+n,{n}]))+fields(rangeF(s,'n','最高幂次 n',0,127));
+ return finish(s,ctrl, labelCode('数学和 2ⁿ⁺¹ − 1',exact.toString())+
+ tbl(['按哪种格式看','机器数','读出的值'],[['低 32 位作补码',hex(word,8)+'H',i],['单精度',hex(fbits(f),8)+'H',fret(f)]])+
+ explain((s.n>=31?'按低 32 位读出的有符号整数已超出精确范围。本实验只演示位串截断。':'整数仍精确。')+(s.n<=23?'单精度也可精确表示。':s.n===127?'单精度舍入后上溢为正无穷。':'单精度已无法留下末尾全部的 1，舍入到相邻的 2 的幂。'))+explain('n＝0 时数学和是 1。若循环条件使用无符号 i ≤ n−1，右侧回绕到最大值，循环无法正常退出。'))
+}
+function minDistance(s){
+ const legal=x=>!s.even||bin(x,4).split('1').length%2===1;
+ const words=arr(16).filter(legal),recv=s.base^s.mask,ok=legal(recv);
+ const ctrl=opts(s,'even',[[0,'全部 16 个'],[1,'仅偶数个 1']],'合法集合')+
+ htmlBlock('<small>发送码</small>'+words.map(v=>labButton(bin(v,4),{base:v},v===s.base)).join(''),'opts')+
+ labelCode('点亮要翻转的位')+toggles(s,'mask',4);
+ return finish(s,ctrl,rail([['原码字',bin(s.base,4)],['翻转掩码',bin(s.mask,4)],['收到',bin(recv,4)]],2)+
+ readouts(['最小码距',s.even?2:1],['合法性',ok?'仍合法':'检出错误'])+
+ explain(s.mask===0?'再选一位翻转。收端只知道合法集合和收到的码字。':ok?'已翻转，但落到了另一个合法码上。单凭合法性无法发现。':'接收码不在合法集合内，能够发现这次错误。',ok&&s.mask?'care':'good'))
+}
+function hammingSeven(data){
+ const h=Array(12).fill(0),places=[3,5,6,7,9,10,11];
+ places.forEach((pos,i)=>h[pos]=(data>>i)&1);
+ [1,2,4,8].forEach(p=>h[p]=places.reduce((v,i)=>v^((i&p)?h[i]:0),0));
+ return h.slice(1).reverse().join('')
+}
+function bookHamming(s){
+ const encoded=hammingSeven(s.data),received=bin(parseInt(encoded,2)^s.err,11);
+ let syn=0;for(let i=0;i<11;i++)if(received[i]==='1')syn^=11-i;
+ const odd=bin(s.err,11).split('1').length%2===0;
+ const ctrl=labelCode('数据 D₇ 到 D₁')+toggles(s,'data',7,['D7','D6','D5','D4','D3','D2','D1'])+
+ presets(s,[['例题原值',{data:106,err:0}],['错第 5 位',{data:106,err:16}],['错第 1、4 位',{data:106,err:9}]]);
+ const test=tbl(['分组','位置','校验位','校验结果'],[1,2,4,8].map((p,i)=>['P'+(i+1),arr(11).map(n=>n+1).filter(n=>n&p).join('、'),encoded[11-p],syn&p?'异常':'通过']));
+ return finish(s,ctrl,labelCode('H₁₁ 到 H₁',encoded)+test+labelCode('接收端',received)+
+ readouts(['校验组综合值',syn],['若再加总偶校验',odd?'奇数位翻转':'偶数位翻转'])+
+ explain('比较后两个预设。普通海明码里，1 与 4 两位一起错也会报出 5。加总偶校验且至多两位错时，才可区分这两种情况。'))
+}
+function bankBurst(s){
+ const bits=64*s.n;
+ const ctrl=fields(numeric(s,'t','存储周期',125,1000,'ns'),numeric(s,'tau','总线传输周期',1,125,'ns'),rangeF(s,'n','连续字数',1,8,' 字'));
+ const actual=s.t*s.n;
+ return finish(s,ctrl,barCompare([['顺序',actual,actual+' ns'],['交叉',s.t+(s.n-1)*s.tau,(s.t+(s.n-1)*s.tau)+' ns','orange']])+
+ tbl(['字号','顺序到达 / ns','交叉到达 / ns'],arr(s.n).map(j=>[j,s.t+j*Math.max(s.t,s.tau),s.t+j*s.tau]))+
+ readouts(['传送量',bits+' bit'],['顺序 Mbit/s',fmt(bits/actual*1000,3)],['交叉 Mbit/s',fmt(bits/(s.t+(s.n-1)*s.tau)*1000,3)])+
+ explain('8 个模块，每个模块至多读一次。首字计完整存储周期，后续交叉读只计相邻两字之间的总线间隔。这里总线周期不超过存储周期。'))
+}
+function localityTrace(s){
+ const a=s.i,ctrl=fields(rangeF(s,'i','当前循环下标',1,999))+opts(s,'kind',[[0,'数组元素'],[1,'累计值 sum'],[2,'循环体指令']],'观察对象');
+ return finish(s,ctrl,rail([a-1,a,a+1].filter(i=>i<=999).map(i=>['第 '+(i+1)+' 轮',s.kind===0?'V['+i+']':s.kind===1?'sum':'相同循环体']),1)+
+ explain(['相邻元素通常放在相邻地址中。这里突出空间局部性。','同一变量每次都要使用与更新，突出时间局部性。','一组相邻的指令重复执行，兼有空间和时间局部性。'][s.kind]))
+}
+function warmCache(s){
+ const blocks=Math.ceil(s.words/8),total=s.words*s.rounds,miss=blocks,pct=(total-miss)/total,avg=pct*20+(1-pct)*200;
+ return finish(s,fields(numeric(s,'words','连续字数',1,1024),rangeF(s,'rounds','总遍数',1,12,' 遍')),
+ segments([[10,'标记','10 位'],[7,'行号','7 位','c1'],[5,'块内','5 位','c2']])+
+ tbl(['轮次','各轮访问','未命中','命中'],arr(s.rounds).map(j=>[j+1,s.words,j?0:miss,j?s.words:s.words-miss]))+
+ readouts(['命中率',fmt(pct*100,3)+'%'],['平均时间',fmt(avg,3)+' ns'],['效率',fmt(2000/avg,2)+'%'])+
+ explain('从 0 号字开始。每块装 8 个字，最多访问 128 块，刚好都能留下。本例将 200 ns 作为未命中总时间。标记、行号和偏移的位数可在本讲主实验里改。'))
+}
+function matrixAccess(s){
+ const pos=320+(s.r*256+s.c)*4,b=Math.floor(pos/64),idx=b%8;
+ const ctrl=presets(s,[['a[0][31]',{r:0,c:31}],['a[1][1]',{r:1,c:1}]])+fields(numeric(s,'r','行下标',0,255),numeric(s,'c','列下标',0,255))+opts(s,'col',[[0,'按行遍历'],[1,'按列遍历']],'观察前 6 次');
+ return finish(s,ctrl,rail([['元素地址',pos],['主存块号',b],['行号',idx]],2)+
+ labelCode('总容量','8 × (1＋19＋512) ÷ 8＝532 B')+
+ tbl(['从首元素开始','地址','映射行','访问'],arr(6).map(j=>{const a=320+j*(s.col?1024:4);return [s.col?'a['+j+'][0]':'a[0]['+j+']',a,Math.floor(a/64)%8,j&&!s.col?'命中':'未命中']}))+
+ explain(s.col?'相邻访问跨 1024 B，增加 16 个块号，映射到同一行。整趟命中率为 0。':'16 个相邻整数同属一块，只有第一个未命中。整趟命中率为 15/16。'))
+}
+function replacementTrace(lfu){
+ const seq=[1,2,3,2,1,3,1,4,4,5,6,7,5,6,7,5],lines=[];
+ let hits=0;
+ return seq.map((v,i)=>{
+   let j=lines.findIndex(x=>x.v===v),hit=j>=0,evict='—';
+   if(hit){hits++;lines[j].hits++;lines[j].last=i}
+   else{
+    j=lines.length;
+    if(j===4){
+     const rank=x=>lfu?x.hits*100+x.inAt:x.last;
+     j=lines.reduce((pick,x,n)=>rank(x)<rank(lines[pick])?n:pick,0);evict=lines[j].v
+    }
+    lines[j]={v,last:i,inAt:i,hits:0}
+   }
+   return {v,hits,hit,j,evict,slots:lines.map(x=>({...x}))}
+ })
+}
+function replaceCache(s){
+ const rows=replacementTrace(s.lfu),nav=steps(s,rows.length),r=rows[s.step];
+ const ctrl=opts(s,'lfu',[[1,'LFU · 看次数'],[0,'LRU · 看最近']],'替换策略')+labButton('直接看末步',{step:15});
+ return finish(s,ctrl,nav+labelCode('访问块 '+r.v,r.hit?'命中':r.evict==='—'?'填入空行':'淘汰块 '+r.evict)+
+ tbl(['行','块号','命中次数','最近访问步'],arr(4).map(j=>{const x=r.slots[j];return [j,x?.v??'空',x?.hits??'—',x?x.last+1:'—']}),r.j)+
+ readouts(['累计命中',r.hits+' / '+(s.step+1)],['命中率',fmt(100*r.hits/(s.step+1),2)+'%'])+
+ explain(s.lfu?'LFU 新装入时计数为 0。命中才加 1，同次数先淘汰更早装入的块。':'LRU 淘汰最后一次使用距离现在最久的块。'))
+}
+
+
 function trialDefinition(base,model){
  if(!model)return base;
  const code=model[0].split(' ')[1],lab=model[8].split('/'),pane=lab[1]?+lab[1].slice(1):0;
- const related={'2.7':{text:'20.59375'},'2.8':{text:'C1360000H'},'3.16':{x:1.5*2**-126,y:2**-126,minus:1},'4.14':{rows:128},'4.15':{n:14,row:7,w:1,share:0},'5.3':{at:0x2003,to:0x200a,len:2,n:8},'5.6':{op:'add',rsBook:1},'7.4':{step:4},'8.3':{mode:1},'9.2':{mode:3}};
+ const related={'2.7':{text:'20.59375'},'2.8':{text:'C1360000H'},'3.16':{x:1.5*2**-126,y:2**-126,minus:1},'5.3':{at:0x2003,to:0x200a,len:2,n:8},'7.4':{step:4},'8.3':{mode:1},'9.2':{mode:3}};
  const numValues={'2.1':[-5,5,1],'2.2':[-21,8,0],'2.3':[-8,5,0],'2.4':[-8,5,0],'2.5':[-5,5,1],'2.6':[86,8,0]};
  const dedicated={
    '1.2':[compareSpeed,{aC:3,aT:2,bC:2,bT:4}],
@@ -103,7 +190,14 @@ function trialDefinition(base,model){
    '5.1':[expandOpcodes,{three:15,two:14,one:22}],
    '5.2':[indirectMemory,{kind:1,second:0}],
    '5.4':[designFields,{ops:80,methods:4}],
-   '6.3':[jTarget,{edge:1,target:3}]
+   '2.9':[precisionSum,{n:24}],
+   '2.10':[minDistance,{base:0,mask:1,even:1},s=>{if(s.even&&bin(s.base,4).split('1').length%2===0)s.base=0}],
+   '2.11':[bookHamming,{data:106,err:0}],
+   '4.1':[bankBurst,{t:200,tau:25,n:8}],
+   '4.2':[localityTrace,{i:5,kind:0}],
+   '4.3':[warmCache,{words:100,rounds:10}],
+   '4.4':[matrixAccess,{r:0,c:31,col:0}],
+   '4.5':[replaceCache,{lfu:1}]
  };
  if(numValues[code]){
   const [v,width,decimal]=numValues[code];

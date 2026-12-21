@@ -25,9 +25,9 @@ for(const [x,e,y,f,m,w] of [[36,3,-26,2,46,2],[-34,-5,-22,-4,-39,-4],[-43,-5,14,
  let r=complementFloat(x,e,y,f,1);eq(r.m,m);eq(r.w,w);
 }
 eq(hex(fbits(-8.25),8),'C1040000');eq(hex(fbits(.625+-12.25),8),'C13A0000');eq(hex(fbits(.625+12.25),8),'414E0000');
-eq(chipCalc(16,8,1,false).pins,12);eq(chipCalc(16,8,1,true).pins,11);
-eq(refreshCalc(128,2,500).period,15.625);eq(refreshCalc(256,2,500).dead,128);
-console.log('Floating point and DRAM examples verified');
+eq(cacheFields({kb:4,block:32,way:1,addr:4387}).tag,10);eq(cacheFields({kb:4,block:32,way:4,addr:4387}).i,5);
+eq(hammingSeven(106),'11001010011');eq(replacementTrace(1).at(-1).hits,5);eq(replacementTrace(0).at(-1).hits,9);
+console.log('Floating point, Hamming codes and cache examples verified');
 `);
 
 run(String.raw`
@@ -36,7 +36,7 @@ for(const [at,to,len,n,res] of [[256,290,3,16,'1F00'],[128,110,3,16,'EBFF'],[820
  const r=relativePC({at,to,len,n});eq(r.lo+(n===16?r.hi:''),res);
 }
 for(const [a,b] of [[0x4420,0x20],[0x2244,0x1166],[0x1322,0x1256],[0x3521,0x58]])eq(calcEA(a>>8&3,a&255),b);
-eq(tracePath('lw',false).length,5);eq(tracePath('sw',false).length,4);
+eq(averageTime(LABS.average.init()).sec,237.6);eq(busFetchRows.length,4);
 eq(pipePlan(5,9,9).done,5);eq(pipePlan(5,9,5).done,1);
 eq(arbResult(10,1,2,21,0).win,2);eq(arbResult(10,1,2,21,0).wires,6);
 eq(arbResult(8,2,2,21,0).wires,17);
@@ -58,7 +58,10 @@ run(String.raw`
 const attempts=[
  {a:9,step:4},{mode:1,step:3},{mem:1},{u:160,frac:1},{n:6,v:-32},{sign:0},{text:'41040000H'},{part:4},{mask:32},
  {b:1},{v:-5},{a:127},{v:5,booth:0},{step:3},{n:5,x:22,y:-3,step:11},{a:36,e:3,b:-26,f:2,step:3},{step:4,minus:1},
- {gap:0},{share:1,phase:1},{rows:128,mode:2},{to:258},{op:13,m:2,d:33},{op:'add',rsBook:1},{step:3},{many:224},{mode:1,step:8},{c:6},{event:2,branch:1},{n:9,step:8,sel:4},{ex:3,mem:3},{n:4,w:64},{par:0},{mode:1,start:4},{wait:6},{reg:65,status:3},{hits:0},{order:'CBA',step:3},{rate:50}
+ {gap:0},{part:1,refresh:0},{bits:32,addr:12288},{way:4},{frame:54},
+ {one:21},{to:258},{op:13,m:2,d:33},
+ {unit:2},{step:2},{write:1,step:7},{share:25},{dr:0,x:1,ir:0},
+ {n:9,step:8,sel:4},{ex:3,mem:3},{n:4,w:64},{par:0},{mode:1,start:4},{wait:6},{reg:65,status:3},{unified:0},{hits:0},{order:'CBA',step:3}
 ];
 eq(attempts.length,ALL.length);
 ALL.forEach((l,i)=>{
@@ -71,11 +74,11 @@ for(let l of extraLabs){
  const d=LABS[l.id],s=d.init();s.panel=l.panel;
  const out=d.draw(s);assert(!/undefined|\[object Object\]/.test(out.ctrl+out.view),l.id);
 }
-eq(LABS.mips.draw({...LABS.mips.init(),op:'add',rsBook:1}).view.includes('01148820H'),true);
-eq(LABS.mips.draw({...LABS.mips.init(),op:'add',rsBook:0}).view.includes('02538820H'),true);
-eq(LABS.micro.draw({...LABS.micro.init(),panel:1,step:5,equal:1}).view.includes('10000 · 16 号'),true);
-eq(LABS.micro.draw({...LABS.micro.init(),panel:1,step:5,equal:0}).view.includes('00000 · 0 号'),true);
-console.log('38 distinct active checks and',extraLabs.length,'additional modes passed');
+eq(LABS.buspath.draw({...LABS.buspath.init(),write:1,step:8}).view.includes('DR → M[AR]'),true);
+eq(LABS.fetch.draw({...LABS.fetch.init(),step:2}).view.includes('104'),true);
+eq(LABS.pages.draw({...LABS.pages.init(),valid:0}).view.includes('缺页'),true);
+eq(LABS.ram.draw({...LABS.ram.init(),part:1,refresh:0}).view.includes('无法保证'),true);
+console.log('40 distinct active checks and',extraLabs.length,'additional modes passed');
 `)
 
 run(String.raw`
@@ -93,13 +96,15 @@ for(const model of D.models){
  'm1-1':'2.24','m1-2':'33.33','m1-3':'1.5','m2-1':'1.1011','m2-2':'11101011','m2-3':'11000','m2-4':'11000','m2-5':'11.1011','m2-6':'11010110','m2-7':'41A4C000H','m2-8':'-11.375',
  'm3-1':'0.1111','m3-2':'1.0010','m3-3':'0.0011','m3-4':'1.1101','m3-5':'正溢出','m3-6':'负溢出','m3-7':'负溢出','m3-8':'未溢出','m3-9':'01.0010',
  'm3-10':'1.10001111','m3-11':'0.01110101','m3-14':'00.100011','m3-15':'阶码上溢','m3-16':'00400000H',
- 'm4-14':'15.625','m4-15':'7根','m5-1':'160条','m5-2':'00005000H','m5-3':'05H','m5-4':'0～127','m5-5':'ADDEDX,EAX','m5-6':'01148820',
- 'm6-1':'237.6','m6-2':'92.5','m6-3':'1000000CH','m6-4':'133.9','m6-5':'S6','m6-6':'768bit','m7-4':'8拍',
- 'm8-1':'1.6GB/s','m8-2':'1200Bd','m8-3':'39.385GB/s','m8-4':'2GB/s','m9-1':'0.010325%','m9-2':'160%','m9-3':'主→A→主→B→主→C→主','m9-4':'39.941%'
+ 'm2-9':'33554432','m2-10':'最小码距2','m2-11':'11001010011',
+ 'm4-1':'375ns','m4-2':'空间局部性','m4-3':'22.34ns','m4-4':'532B','m4-5':'31.25%','m4-6':'035240H',
+ 'm5-1':'160条','m5-2':'00005000H','m5-3':'05H','m5-4':'0～127',
+ 'm6-1':'237.6','m7-4':'8拍',
+ 'm8-1':'1.6GB/s','m8-2':'1200Bd','m8-3':'39.385GB/s','m8-4':'2GB/s','m9-1':'0.010325%','m9-2':'160%','m9-3':'主→A→主→B→主→C→主'
  }[tag];
  if(!match||!text.replaceAll('−','-').includes(match))resultsByCode.push([tag,match,text.slice(-180)])
 }
-eq(D.models.length,48);
+eq(D.models.length,47);
 assert(!resultsByCode.length,JSON.stringify(resultsByCode));
 for(const n of [4,5]){
  const h=2**(n-1);
@@ -124,5 +129,5 @@ for(const width of [5,6]){
   }
  }
 }
-console.log('48 book cases, 2560 short integer ops and complementary float precisions passed');
+console.log('47 book cases, 2560 short integer ops and complementary float precisions passed');
 `);

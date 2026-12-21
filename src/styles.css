@@ -810,3 +810,14 @@ dialog::backdrop{background:#0d1e3a72;backdrop-filter:blur(3px)}
  .models .filter{white-space:nowrap;font-size:clamp(.72rem,3.55vw,.86rem);justify-content:center;padding:5px 1px}
  .studycues .pillink{padding:8px 10px}
 }
+
+/* Keep the course order distinct from the textbook's section numbers. */
+.scopehint{margin:15px 0 20px;border-left:3px solid var(--ac);padding:12px 16px;background:rgba(69,115,194,.067);border-radius:0 10px 10px 0;font-size:.93rem;line-height:1.7}
+.scopehint>div{display:flex;gap:12px;align-items:baseline}
+.scopehint b{flex-shrink:0}
+.scopehint p{margin:5px 0 0}
+.scopehint .textbtn{margin-top:6px}
+.scopebrief{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 18px;margin:0 0 22px;line-height:1.7;font-size:.94rem}
+.scopebrief strong{margin-right:.75em}
+.scopebrief a{flex-shrink:0}
+@media(max-width:680px){.scopebrief{align-items:flex-start;gap:8px;flex-direction:column}.scopehint{padding:10px 12px}.scopehint>div{gap:8px}}

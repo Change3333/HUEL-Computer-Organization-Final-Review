@@ -347,27 +347,6 @@ lab('memory','两次读操作之间的空白',{access:80,gap:20,w:32},s=>{
  const line=arr(3).map(i=>`<div class="memtick"><small>${i*total} ns 启动</small><div><span style="width:${s.access/total*100}%">${s.access} ns</span><i style="width:${s.gap/total*100}%"></i></div><b>${i*total+s.access} ns 读完</b></div>`).join('');
  return finish(s,ctrl,htmlBlock(line,'memline')+htmlBlock('实色段是读操作，斜线段为恢复时间。','legend')+readouts(['存取周期',total+' ns'],['三次读完',2*total+s.access+' ns'],['持续带宽',fmt(1000*s.w/8/total,2)+' MB/s'])+explain('下一次最早在 '+total+' ns 启动。以每次 '+s.w/8+' B 计算，带宽＝'+s.w/8+' B ÷ '+total+' ns。'))
 });
-function chipCalc(n,row,w,share){return {r:2**row,c:2**(n-row),addr:Math.max(row,n-row),pins:Math.max(row,n-row)+2+w*(share?1:2)}}
-lab('chips','让行和列共用一排引脚',{n:16,row:8,w:1,share:0,phase:0},s=>{
- const ctrl=presets(s,[['习 4.8 · 64K×1',{n:16,row:8,w:1,share:0}],['习 4.2（9）· 2K×1',{n:11,row:5,w:1,share:0}],['习 4.2（3）· 4M×8',{n:22,row:11,w:8,share:1}],['16K×1',{n:14,row:7,w:1,share:0}]])+fields(rangeF(s,'row','行地址位数',1,s.n-1,' 位'))+opts(s,'share',[[0,'输入输出分开'],[1,'双向共脚']],'数据引脚')+opts(s,'phase',[[0,'先送行号'],[1,'再送列号']]);
- const v=chipCalc(s.n,s.row,s.w,s.share),used=s.phase?s.n-s.row:s.row;
- const pins=arr(v.addr).map(i=>`<span class="pin ${i<used?'used':''}">${i<used?(s.phase?'C':'R')+i:'—'}</span>`).join('');
- const chip=htmlBlock(`<div class="pins">${pins}</div><div class="chipcase"><span>${s.phase?'CAS 选列':'RAS 选行'}</span><div class="matrix">${arr(64).map(j=>`<i class="${(s.phase?j%8===4:Math.floor(j/8)===3)?'sel':''} ${j===28&&s.phase?'cell':''}"></i>`).join('')}</div><b>${v.r} 行 × ${v.c} 列<br>每单元 ${s.w} 位</b></div>`,'chipdrawer');
- return finish(s,ctrl,chip+htmlBlock('矩阵仅示意选通方向。小格数按比例缩略，实际行列数见上方。','legend')+readouts(['地址引脚',v.addr+' 根'],['地址＋数据',v.pins-2+' 根'],['再含 RAS、CAS',v.pins+' 根'])+explain(`地址线取 max(${s.row}, ${s.n-s.row})＝${v.addr}。数据按 ${s.share?'双向共脚':'输入输出分开'} 计 ${s.w*(s.share?1:2)} 根，未计 WE、电源和地。${s.n===11?'2K 兼顾少行和少引脚时选 32 行×64 列。':''}`))
-});
-function refreshCalc(rows,ms,ns){
- const period=ms*1000/rows,block=rows*ns/1000;
- return {period,dead:block,slots:Math.floor(period*1000/ns),split:ns*2/1000}
-}
-lab('refresh','三种刷新排在同一根时间轴上',{rows:256,ns:500,ms:2,mode:2},s=>{
- const ctrl=presets(s,[['图 4.14 · 集中',{rows:128,ns:500,ms:2,mode:0}],['课件第 51 张',{rows:128,ns:50,ms:2}],['习 4.9',{rows:256,ns:500,ms:2}],['习 4.10',{rows:128,ns:500,ms:2,mode:2}]])+fields(rangeF(s,'ns','每行刷新 / 读写',50,1000,' ns',50),rangeF(s,'ms','整片期限',1,8,' ms'))+opts(s,'mode',[[0,'集中刷新'],[1,'分散刷新'],[2,'异步刷新']]);
- const r=refreshCalc(s.rows,s.ms,s.ns),n=40,gap=Math.max(1,Math.min(10,r.slots));
- const visual=[['集中',i=>i>=28,'连续刷新 '+s.rows+' 行'],['分散',i=>i%2===1,'读写与刷新各一拍'],['异步',i=>i%gap===gap-1,'间隔至少留出一拍刷新']].map(([t,fn,desc],j)=>`<div class="strip ${j===s.mode?'sel':''}"><b>${t}</b><div>${arr(n).map(i=>`<i class="${fn(i)?'refreshing':''}"></i>`).join('')}</div></div>`).join('');
- return finish(s,ctrl,htmlBlock(visual,'refreshgrid')+htmlBlock('橙色为刷新，可读写时隙为蓝色。示意排布经过压缩，实际时长见计算。','legend')+readouts(['集中死时间',r.dead+' μs'],['分散读写周期',r.split+' μs'],['异步间隔上限',r.period+' μs'])+explain([`同一行并行刷新。${s.rows} 行 × ${s.ns/1000} μs＝${r.dead} μs，这一段不能访问。`,`每次普通读写后插入刷新，整片一遍需 ${fmt(r.split*s.rows)} μs，${r.split*s.rows<=s.ms*1000?'在期限内。':'不能满足期限。'}`,`整片 ${s.ms*1000} μs ÷ ${s.rows} 行。若按整拍最多隔 ${r.slots} 拍，也就是 ${fmt(r.slots*s.ns/1000)} μs。${s.ns>500?'若还要求每 1 μs 留一次完整访问，当前参数不能保证。':''}`][s.mode]))
-});
-
-
-/* Addressing and MIPS */
 function relativePC(s){
  const pc=s.at+s.len,d=s.to-pc,n=s.n,ok=d>=-(2**(n-1))&&d<2**(n-1);
  return {pc,d,ok,lo:hex(d),hi:hex(Math.floor(d/256))}
@@ -386,75 +365,10 @@ lab('ea','拆开指令，定位操作数',{op:17,m:0,d:32},s=>{
  const ea=calcEA(s.m,s.d),base=['0000','0037','1122','1234'][s.m],v=s.m===3?signed(s.d):s.d;
  return finish(s,ctrl,labelCode('指令字',hex((s.op<<10)|(s.m<<8)|s.d,4)+'H')+segments([[6,'OP · 6 位',bin(s.op,6),'c1'],[3,'I · 2 位',bin(s.m,2),'c2'],[8,'D · 8 位',bin(s.d,8),'c3']])+rail([[addrMode[s.m],base+'H'],['加上 D',v<0?'−'+hex(-v)+'H':hex(v)+'H'],['有效地址',hex(ea,4)+'H']],2)+explain(`${s.m===3?'相对位移按 8 位补码解读，取题面给定的 PC，无需再加指令长度。':'本题直接、变址的 D 按无符号偏移解读。'}算出了地址 ${hex(ea,4)}H，若再取操作数才写成 M[${hex(ea,4)}H]。`))
 });
-const opList=[['lw','lw'],['sw','sw'],['add','add'],['addi','addi'],['beq','beq']];
-lab('mips','32 位指令切片器',{op:'lw',off:12,equal:1,rsBook:0},s=>{
- const op=s.op,br=op==='beq',r=op==='add',j=op==='j',mem=['lw','sw'].includes(op);
- const ctrl=opts(s,'op',[...opList,['j','j']],'助记符')+(r?opts(s,'rsBook',[[0,'课件第 83 张'],[1,'教材例 5.6']],'两组源寄存器'):'')+(r||j?'':fields(numeric(s,'off',br?'分支偏移（字）':mem?'偏移（字节）':'立即数',-32768,32767)))+(br?opts(s,'equal',[[1,'相等'],[0,'不等']],'两源寄存器'):'');
- const parts=r?[[6,'op',0],[5,'rs',s.rsBook?8:18],[5,'rt',s.rsBook?20:19],[5,'rd',17],[5,'shamt',0],[6,'funct',32]]:j?[[6,'op',2],[26,'target',0x1234]]:[[6,'op',{lw:35,sw:43,beq:4,addi:8}[op]],[5,'rs',17],[5,'rt',8],[16,'imm',s.off]];
- const bits=parts.map(([w,k,n])=>bin(n,w)).join(''),addr=(1000+s.off)>>>0,pc=0x2000,tar=(pc+4+s.off*4)>>>0,valid=addr%4===0;
- const asm=r?(s.rsBook?'add $s1, $t0, $s4':'add $s1, $s2, $s3'):j?'j 0x000048D0':br?`beq $s1, $t0, ${s.off}`:mem?`${op} $t0, ${s.off}($s1)`:`addi $t0, $s1, ${s.off}`;
- const action=r?(s.rsBook?'$s1 ← $t0 ＋ $s4':'$s1 ← $s2 ＋ $s3'):j?'PC ← 0000 48D0H':br?`PC ← ${hex(s.equal?tar:pc+4,8)}H`:op==='addi'?`$t0 ← ${1000+s.off}`:!valid?'字地址未对齐':op==='sw'?`M[${addr}] ← 9`:`$t0 ← M[${addr}]${addr===1012?' ＝ 77':''}`;
- const desc=r?((s.rsBook?'例 5.6 的源寄存器编号是 8、20。':'课件的源寄存器编号是 18、19。')+'两题的 rd 都是 17。末尾 100000 是加法的功能码。'):j?'令 PC＝2000H。取 PC＋4 的最高 4 位，接上目标字段和两个 0，即把这里的目标字段 1234H 左移两位。':br?`设 PC＝2000H。偏移乘 4，加到 2004H 上，候选目标是 ${hex(tar,8)}H。${s.equal?'两源相等，采用目标。':'两源不等，仍走顺序地址。'}`:`$s1 的编号是 17，里面的值是 1000。$t0 的编号是 8。${mem?'按字节算地址，计算结果限于 32 位。'+(valid?(op==='sw'?'把 $t0 的原值 9 写到内存。':'读取一个字。内存只有 M[1012] 给出了数值。'):'lw、sw 访问的字地址需要是 4 的倍数。'):'把符号扩展后的立即数加到寄存器值上。'}`;
- return finish(s,ctrl,labelCode((r?'R':j?'J':'I')+' 型',asm)+segments(parts.map(([w,k,n],i)=>[w,k+' · '+w,bin(n,w),'c'+(i%3+1)]),'widecode')+readouts(['指令字',hex(parseInt(bits,2),8)+'H'],['效果',action,mem&&!valid?'hot':'ok'])+explain(desc))
-});
-
-
-/* Follow the state changes at the end of a cycle. */
-const opLabel={lw:'lw $t0,12($s1)',sw:'sw $t0,12($s1)',beq:'beq $s1,$t0,12',add:'add $s2,$s1,$t0',addi:'addi $t0,$s1,12'};
-function tracePath(op,equal){
- const rt=op==='beq'&&equal?1000:9;
- const rows=[['取指','IR ← M[100]','PC ← 104','本实验地址用十进制。取出一条 4 字节指令，顺序 PC 前移 4。'],['译码','A ← R[rs]，B ← R[rt]',`A ＝ 1000，B ＝ ${rt}`,'读出寄存器。按该专用通路，这拍同时算出候选分支地址，只有分支成立才会采用。']];
- if(op==='beq')rows.push(['比较','比较 A 与 B',equal?'PC ← 152':'PC 保持 104',`分支候选地址为 104 ＋ 12 × 4 ＝ 152。${equal?'相等，写入 PC。':'不相等，保留顺序 PC。'}`]);
- else if(op==='lw'||op==='sw'){
-  rows.push(['算地址','C ← A ＋ 12','C ＝ 1012','有效地址刚写入 C。这时内存与 $t0 都保留原值。']);
-  if(op==='lw')rows.push(['读主存','DR ← M[C]','DR ＝ 77','数据从内存读出，暂存在 DR。寄存器堆的 RegWrite 尚未有效。'],['写回','$t0 ← DR','$t0 ＝ 77','写回到 rt，整条指令完成。']);
-  else rows.push(['写主存','M[C] ← B','M[1012] ＝ 9','MemWrite 使能。把 $t0 的内容写进内存，不再需要寄存器写回。'])
- }else rows.push(['运算',op==='add'?'C ← A ＋ B':'C ← A ＋ 12',op==='add'?'C ＝ 1009':'C ＝ 1012','ALU 的结果只到达 C，寄存器堆还没有变。'],['写回',op==='add'?'$s2 ← C':'$t0 ← C',op==='add'?'$s2 ＝ 1009':'$t0 ＝ 1012',op==='add'?'R 型把结果送到 rd。':'I 型把结果送到 rt。']);
- return rows
-}
-lab('path','多周期 CPU 数据通路',{op:'lw',eq:1},s=>{
- const o=s.op,seq=tracePath(o,s.eq),i=s.step,load=o==='lw',store=o==='sw',r=o==='add',br=o==='beq',add=r||o==='addi',rt=br&&s.eq?1000:9;
- const ctrl=opts(s,'op',opList,'指令')+(br?opts(s,'eq',[[1,'相等'],[0,'不等']],'比较结果'):'')+labelCode('独立执行 · 初始 PC ＝ 100',opLabel[o]);
- const values=[br&&s.eq&&i>=2?152:104,i>=2&&!br?(r?1009:1012):i>=1&&!r?152:'—',store&&i>=3?9:77,load&&i>=3?77:'—',load&&i>=4?77:o==='addi'&&i>=3?1012:rt,r&&i>=3?1009:'—'];
- const chart=lineSvg(wire('M112 40H157',i===0)+wire('M276 40H336',i===1)+wire('M420 68V91H79V129',i===2)+wire('M145 158H213',i===3&&load)+wire('M211 158H173V103H485V68',i===3&&add)+wire('M335 158H394',i===3&&load)+wire('M457 129V69',i===4&&load)+wire('M361 68V112H287V129',i===3&&store)+wire('M37 129V68',br&&s.eq&&i===2)+box(4,12,108,56,'PC',values[0],!i||br&&s.eq&&i===2)+box(157,12,119,56,'IR',o,!i)+box(336,12,205,56,'寄存器堆',`$t0=${values[4]}  $s2=${values[5]}`,i===1||load&&i===4||add&&i===3)+box(4,129,141,56,'ALU / C',values[1],i===2)+box(213,129,122,56,'M[1012]',values[2],i===3&&!add)+box(394,129,131,56,'DR',values[3],load&&i===3));
- return finish(s,ctrl,running(s,seq,chart)+htmlBlock('蓝线表示本拍主要传送方向，省略部分中间寄存器与控制线。横杠表示该值未给出或本步不用。','muted fine'))
-});
 function barCompare(rows,lim=0){
  const max=Math.max(...rows.map(x=>x[1]),lim,1);
  return htmlBlock(rows.map(([k,n,label,cl])=>`<div class="barrow ${cl||''}"><span>${k}</span><div class="barbg"><i style="width:${n/max*100}%"></i>${lim?`<em style="left:${100*lim/max}%"></em>`:''}</div><b>${label}</b></div>`).join(''),'bars')
 }
-lab('cycles','单周期和多周期谁先结束',{one:925,many:325,ic:100,load:25},s=>{
- const ctrl=presets(s,[['例 6.2 / 6.4',{one:925,many:325,ic:100,load:25}],['缩短多周期节拍',{one:925,many:200,ic:100,load:25}]])+fields(rangeF(s,'one','单周期拍长',400,1500,' ps',5),rangeF(s,'many','多周期拍长',100,500,' ps'),rangeF(s,'load','lw 占比',0,77,'%'),numeric(s,'ic','指令总量',1,1000,'十亿条'));
- const pc=[s.load,10,11,2,77-s.load],t=[5,4,3,3,4],cpi=pc.reduce((v,n,i)=>v+n*t[i],0)/100,one=s.ic*s.one/1000,many=s.ic*s.many*cpi/1000;
- return finish(s,ctrl,tbl(['类型','lw','sw','条件转移','跳转','运算'],[['比例',...pc.map(n=>n+'%')],['拍数',...t]])+readouts(['多周期平均 CPI',fmt(cpi)],['等时拍长',fmt(s.one/cpi,2)+' ps'])+barCompare([['单周期',one,fmt(one)+' s'],['多周期',many,fmt(many)+' s','teal']])+explain(`多周期每条平均用时 ${fmt(cpi)} × ${s.many} ＝ ${fmt(cpi*s.many)} ps。${Math.abs(one-many)<1e-7?'刚好等时。':(one<many?'单周期':'多周期')+'先完成。'}只改 lw 比例时，用同样的份额从运算指令中调剂。拍长为假定值，实际实现还受关键路径约束。`))
-});
-const fetchA=[[0,'取指，PC 加 4','IRWrite · PCWrite · AluSrcB=1'],[1,'译码、取操作数','AluSrcB=3']];
-const fetchB=[[0,'PC → AR、X','PCout · ARin · Xin'],[1,'PC 加 4','+4'],[2,'更新 PC、读主存','Zout · PCin · Read · DREin'],[3,'指令送入 IR','DRout · IRin']];
-const opStates=[
- {lw:[[2,'计算地址','AluSrcA · AluSrcB=2'],[3,'读主存 → DR','IorD'],[4,'DR → rt','MemToReg · RegWrite']],sw:[[5,'计算地址','AluSrcA · AluSrcB=2'],[6,'B → 主存','MemWrite · IorD']],add:[[8,'两源相加','AluSrcA · AluCtrl'],[9,'C → rd','RegDst · RegWrite']],addi:[[10,'加立即数','AluSrcA · AluSrcB=2 · AluCtrl'],[11,'C → rt','RegWrite']],beq:[[7,'比较，若相等则跳转','Branch · PcSrc · AluSrcA']]},
- {lw:[[4,'基址 → X','Rout · Xin'],[5,'加位移','IR(I)out · ADD'],[6,'Z → AR','Zout · ARin'],[7,'读主存 → DR','Read · DREin'],[8,'DR → rt','DRout · Rin']],sw:[[9,'基址 → X','Rout · Xin'],[10,'加位移','IR(I)out · ADD'],[11,'Z → AR','Zout · ARin'],[12,'rt → DR','Rout · Rs/Rt · DRin'],[13,'DR → 主存','DREout · Write']],add:[[19,'rs → X','Rout · Xin'],[20,'加 rt','Rout · Rs/Rt · ADD'],[21,'Z → rd','Zout · RegDst · Rin']],addi:[[22,'rs → X','Rout · Xin'],[23,'加立即数','IR(I)out · ADD'],[24,'Z → rt','Zout · Rin']],beq:[[14,'rs → X','Rout · Xin'],[15,'比较并保存条件','Rout · Rs/Rt · SUB · PSWin'],[16,'PC → X','PCout · Xin'],[17,'加目标偏移','IR(A)out · ADD'],[18,'Z → PC','Zout · PCin']]}
-];
-lab('control','两张状态图的编号对照',{mode:0,op:'sw',eq:1},s=>{
- const ctrl=opts(s,'mode',[[0,'图 6.46 专用通路'],[1,'图 6.45 单总线']],'模型')+opts(s,'op',opList,'指令')+(s.op==='beq'?opts(s,'eq',[[1,'相等'],[0,'不等']],'比较结果'):'');
- const common=s.mode?fetchB:fetchA,body=opStates[s.mode][s.op],path=common.concat(s.mode&&s.op==='beq'&&!s.eq?body.slice(0,2):body),nav=steps(s,path.length),i=s.step,[state,title,signal]=path[i];
- const train=path.map(([num,act],j)=>`<button type="button" class="statebox ${j===i?'pick':''} ${j<common.length?'fetched':''}" data-jump="${j}"><b>S${num}</b><small>${act}</small></button>`).join(icon('chev',12));
- return finish(s,ctrl,nav+htmlBlock(train,'fsm')+labelCode(`S${state} · ${title}`,signal)+readouts(['本拍所在阶段',i<common.length?'公共阶段':'指令专有'],['无中断时次态','S'+(path[i+1]?.[0]??0)],['本路径拍数',path.length])+explain(s.mode?'单总线把传送拆开。公共段 S0～S3 完成取指，sw 在 S13 写内存。这里显示表 6.14 的主要信号。':'专用通路公共段为 S0 取指、S1 译码。sw 在 S6 写内存，lw、add、addi 分别在 S4、S9、S11 写寄存器堆。'))
-});
-
-
-lab('micro','一行微指令能做多少事',{c:4,a:5,group:2,chosen:0},s=>{
- const ctrl=fields(rangeF(s,'c','C 组判别测试码',0,15,' 种'),rangeF(s,'a','下址宽度',2,10,' 位'))+opts(s,'group',[[0,'A 组'],[1,'B 组'],[2,'C 组']],'展开');
- const c=15-s.c,count=9+7+7+c,width=19+s.a,k=[3,3,4][s.group],w=2**k;
- const mark=v=>!v?'空操作':v>c&&s.group===2?'判别测试':'命令 '+v;
- const bits=arr(w).map(v=>labButton(`<b>${bin(v,k)}</b><small>${mark(v)}</small>`,{chosen:v},v===s.chosen,'microcode '+(!v?'vacant':mark(v)==='判别测试'?'reserved':''))).join('');
- return finish(s,ctrl,segments([[9,'直接','9 位'],[3,'A','3 位'],[3,'B','3 位'],[4,'C','4 位'],[s.a,'下址',s.a+' 位']])+htmlBlock(bits,'microgrid')+labelCode(`${'ABC'[s.group]} · ${bin(s.chosen,k)}`,mark(s.chosen))+readouts(['可用微命令',count+' 种'],['同拍最多',11+Number(c>0)+' 条'],['控存总位数',2**s.a*width+' bit'])+explain(`示意分配取全 0 为空操作，C 的高端留作测试。命令数是 9 ＋ 7 ＋ 7 ＋ ${c}。三个编码组各至多选一条，${c?'本设置都还有命令可选。':'此时 C 没有可用命令。'}下址寻址 ${2**s.a} 行，每行 ${width} 位。改下址会改变总字长。`))
-},(s,p)=>{if('group'in p)s.chosen=0});
-lab('exception','断点放在哪条指令上',{event:0,branch:0},s=>{
- const ctrl=opts(s,'event',[[0,'缺页故障'],[1,'系统调用'],[2,'外设中断'],[3,'终止类事件']],'发生事件')+opts(s,'branch',[[0,'顺序继续'],[1,'转到 3000H']],'原定后继');
- const a=['2040H',s.branch?'3000H':'2044H','不保证返回'],p=s.event===0?0:s.event===3?2:1;
- const reasons=['本次访问没有完成，缺页处理完后应重新执行原指令。','系统调用按课本自陷模型理解，当前指令正常结束，处理完继续执行原定后继。','外设请求与指令独立，按指令边界响应。保存下一条原本要执行的指令地址。','严重错误可能无法恢复，不能直接推断可重启的断点。'];
- return finish(s,ctrl,rail([['当前',a[0]],['原定后继',a[1]]],p===2?-1:p)+readouts(['事件来源',s.event===2?'外部':'内部'],['EPC 教材模型',a[p],'ok'],['策略',['重试','继续','终止'][p]])+explain(reasons[s.event]+'这里独立设定后继地址来比较断点规则，省略具体体系结构的延迟槽或返回地址修正。'))
-});
 const stageTags=['IF','ID','EX','MEM','WB'],stageNames=['取指','译码','执行','访存','写回'];
 function pipePlan(k,n,t){return {total:k+n-1,done:limit(t-k+1,0,n),active:Math.min(n,t)-limit(t-k,0,n)}}
 lab('pipe','在时空图里走一拍',{n:4,k:5,sel:0},s=>{
@@ -466,10 +380,10 @@ lab('pipe','在时空图里走一拍',{n:4,k:5,sel:0},s=>{
  return finish(s,ctrl,nav+grid+readouts(['第 '+t+' 拍末完成',info.done+' / '+n,'ok'],['本拍忙碌的段',info.active+' / '+k],['共用',total+' 拍'])+explain(desc+'横向看指令，纵向看同一拍。点有色格子定位，表较宽时可横向滑动。'))
 },(s,p)=>{if(!('sel'in p))s.sel=0});
 lab('pace','谁拖慢了整条流水线',{if:2,id:3,ex:5,mem:4,wb:2,n:6,over:0},s=>{
- const values=stageTags.map(x=>s[x.toLowerCase()]),sum=values.reduce((a,b)=>a+b,0),max=Math.max(...values),per=max+s.over,slow=stageTags.filter((x,i)=>values[i]===max);
+ const values=stageTags.map(x=>s[x.toLowerCase()]),max=Math.max(...values),per=max+s.over,slow=stageTags.filter((x,i)=>values[i]===max);
  const ctrl=presets(s,[['五段示例',{if:2,id:3,ex:5,mem:4,wb:2,n:6,over:0}],['只缩短 IF',{if:1,id:3,ex:5,mem:4,wb:2,n:6,over:0}],['再缩短 EX',{if:1,id:3,ex:3,mem:4,wb:2,n:6,over:0}],['五段平衡',{if:3,id:3,ex:3,mem:3,wb:3,n:6,over:0}]])+fields(...stageTags.map(t=>rangeF(s,t.toLowerCase(),t,1,10,' ns')),rangeF(s,'over','寄存器开销',0,3,' ns',.1),numeric(s,'n','指令数',1,10000,'条'));
- const chain=s.n*sum,time=(s.n+4)*per;
- return finish(s,ctrl,barCompare(values.map((v,i)=>[stageTags[i],v,v+' ns',v===max?'orange':'']))+readouts(['同步拍长',fmt(per)+' ns'],['流水总时间',fmt(time)+' ns'],['相对串行',fmt(chain/time,3)+' 倍'])+explain(`最慢段为 ${slow.join('、')}。流水线共 ${s.n+4} 拍。对照的非流水机器按一条 ${sum} ns、连续 ${s.n} 条，共 ${chain} ns 计算。${time>chain?'填充和开销使这个例子反而更慢。':'只缩短非瓶颈段，不会缩短当前流水拍长。'}`))
+ const time=(s.n+4)*per;
+ return finish(s,ctrl,barCompare(values.map((v,i)=>[stageTags[i],v,v+' ns',v===max?'orange':'']))+readouts(['同步拍长',fmt(per)+' ns'],['流水总时间',fmt(time)+' ns'],['首条用时',fmt(5*per)+' ns'])+explain(`最慢段为 ${slow.join('、')}。流水线共 ${s.n+4} 拍。首条占五拍，后续每拍完成一条。缩短较快的段不改变当前统一拍长。`))
 });
 
 
@@ -589,13 +503,8 @@ lab('irq','看着中断嵌套入栈、出栈',{order:'ABC',offset:0},s=>{
  ctrl+=opts(s,'order',seqNames.map(k=>[k,k.split('').join('＞')]),'处理优先级');
  const {masks,frames,segments:seg}=irqTrace(s.order,s.offset),nav=steps(s,frames.length),i=s.step,f=frames[i],path=frames.slice(0,i+1).map(k=>k.who).filter((a,j,all)=>a!==all[j-1]);
  const graph=s.offset?htmlBlock(seg.map(([task,a,b],j)=>`<div class="irqbar ${j<f.seg?'past':''}" style="flex:${b-a}"><b>${task}</b><small>${a}–${b}</small></div>`).join(''),'irqline'):'';
- return finish(s,ctrl,labelCode('A / B / C 的屏蔽字',masks.join(' / '))+nav+graph+labelCode((s.offset?f.time+' μs · ':'')+f.title,path.join(' → '))+readouts(['待处理 IRR',bin(f.irr,3)],['当前 IMR',bin(f.mask,3)],['放行的请求',bin(f.open,3),'ok'],['暂停栈 · 右为顶',f.pause.join(' → ')||'空'])+explain(f.reason)+htmlBlock('位序 ABC，1 为屏蔽。硬件响应顺序恒为 A ＞ B ＞ C。'+(s.offset?'各服务需 20 μs，横条展示整个安排，着色段已执行。':'这里只演示响应与恢复顺序，忽略现场保护和响应耗时。'),'fine muted'))
+ return finish(s,ctrl,labelCode('A / B / C 的屏蔽字',masks.join(' / '))+nav+graph+labelCode((s.offset?f.time+' μs · ':'')+f.title,path.join(' → '))+readouts(['待处理请求',bin(f.irr,3)],['当前屏蔽字',bin(f.mask,3)],['放行的请求',bin(f.open,3),'ok'],['暂停栈 · 右为顶',f.pause.join(' → ')||'空'])+explain(f.reason)+htmlBlock('位序 ABC，1 为屏蔽。硬件响应顺序恒为 A ＞ B ＞ C。'+(s.offset?'各服务需 20 μs，横条展示整个安排，着色段已执行。':'这里只演示响应与恢复顺序，忽略现场保护和响应耗时。'),'fine muted'))
 });
-lab('io','一秒钟的 CPU 够不够',{rate:20,f:200,n:512,cost:2045,seek:0},s=>{
- const ctrl=presets(s,[['例 9.4 · 20 MB/s',{rate:20,f:200,n:512,cost:2045,seek:0}],['60 MB/s',{rate:60,f:200,n:512,cost:2045,seek:0}]])+fields(rangeF(s,'rate','硬盘速率',1,120,' MB/s',.1),numeric(s,'f','CPU 主频',10,5000,'MHz'),numeric(s,'n','每块字节',1,4096,'B'),numeric(s,'cost','每块开销',1,100000,'拍'))+htmlBlock(labButton(s.seek?'回到设定速率':'找临界速度',{seek:+!s.seek},!!s.seek),'opts');
- const max=s.f*s.n/s.cost,r=s.seek?max:s.rate,{rate,pct:raw}=serviceRate(r,s.f,s.n,s.cost),pct=s.seek?100:raw;
- return finish(s,ctrl,labelCode(s.seek?'临界速率 · 代入理论值':'当前速率',fmt(r,5)+' MB/s')+barCompare([['CPU 可供',100,'100%'],['实际需求',pct,fmt(pct,3)+'%',pct>100?'orange':'teal']],100)+readouts(['每秒块数',fmt(rate,3)],['每秒需求',fmt(rate*s.cost/1e6,3)+' M拍'],['还能做别的',fmt(Math.max(0,100-pct),3)+'%'])+explain(`${pct>100?'需求超过 100%，这台 CPU 不能持续处理。':pct===100?'恰好用完所有时间，没有余量。':'理论上可处理，余下时间可用于别的工作。'}临界速度 ＝ ${s.f} × ${s.n} ÷ ${s.cost} ＝ ${fmt(max,5)} MB/s。修改块大小时开销独立保留，请按假设一起调整。`,pct>=100?'care':'good'))
-},(s,p)=>{if('rate'in p)s.seek=0});
 
 
 /* Paper-and-pencil mode.  A row is checked before later rows are shown. */
@@ -642,3 +551,94 @@ function checkPQ(reveal){
   curr.innerHTML=explain(first,'care')
  }
 }
+
+/* The boundaries here are textbook sections. Exercise and example numbers are independent. */
+lab('ram','断电和不刷新，哪个会丢数据',{part:0,power:1,refresh:1},s=>{
+ const names=['SRAM','DRAM','ROM 类'], need=s.part===1, alive=s.part===2||s.power&&(!need||s.refresh);
+ const ctrl=opts(s,'part',names.map((v,i)=>[i,v]),'器件')+opts(s,'power',[[1,'持续供电'],[0,'断电后再读']],'电源')+(need&&s.power?opts(s,'refresh',[[1,'正常刷新'],[0,'超过保持期限未刷新']],'刷新'):'');
+ const note=['双稳态电路需要供电，正常供电时无须周期刷新。','电容电荷会泄漏。保持供电也要按时恢复电荷。','在没有执行擦写的前提下，启动固件可以断电保存。'][s.part];
+ return finish(s,ctrl,rail([['初始内容','1010'],[names[s.part],!s.power?'断电':need?(s.refresh?'刷新':'未刷新'):'通电'],['再次读取',alive?'1010':'无法保证']],2)
+ +explain(note+' 每次切换都从存有 1010 的新样本开始。',alive?'good':'care')+tbl(['常见器件','断电保持','通电需刷新','常见用途'],[['SRAM','否','否','高速缓存'],['DRAM','否','是','主存'],['ROM 类','是','否','固件']],s.part))
+});
+lab('expand','把芯片按字数和位宽排好',{depth:16,bits:16,addr:5000},s=>{
+ const groups=s.depth/4,lanes=s.bits/8,n=groups*lanes,group=Math.floor(s.addr/4096),offset=s.addr%4096;
+ const ctrl=opts(s,'depth',[4,8,16,32].map(x=>[x,x+'K 字']),'目标深度')+opts(s,'bits',[8,16,32].map(x=>[x,x+' 位']),'目标位宽')+fields(numeric(s,'addr','字地址（十进制）',0,s.depth*1024-1));
+ const cols=arr(lanes).map(i=>'D'+(i*8+7)+'～D'+i*8);
+ return finish(s,ctrl,readouts(['每片容量','4K × 8'],['片选组数',groups+' 组'],['并行片数',lanes+' 片'],['总计',n+' 片'])+
+ tbl(['字地址区间',...cols],arr(groups).map(g=>[g*4096+'～'+((g+1)*4096-1),...arr(lanes).map(i=>'芯片 '+(g*lanes+i+1))]),group)+
+ labelCode('选第 '+(group+1)+' 组','片内地址 '+offset)+explain('低 12 位 '+bin(offset,12)+' 决定片内位置。'+(groups>1?'高 '+Math.log2(groups)+' 位选组。':'只有一组，无需额外组选位。')+' 同组选中的芯片同时工作，各提供 8 位。'))
+},s=>{s.addr=limit(s.addr,0,s.depth*1024-1)});
+function cacheFields(s){
+ const off=Math.log2(s.block),sets=s.kb*1024/(s.block*s.way),i=Math.log2(sets),n=Math.floor(s.addr/s.block);
+ return {off,sets,i,tag:22-off-i,n,g:n%sets,t:Math.floor(n/sets),b:s.addr%s.block}
+}
+lab('cache','把地址拆成标记、组号和块内偏移',{kb:4,block:32,way:1,addr:4387},s=>{
+ const ctrl=presets(s,[['例 4.3 · 直接映射',{kb:4,block:32,way:1,addr:4387}],['改成四路',{kb:4,block:32,way:4,addr:4387}]])+opts(s,'way',[[1,'直接映射'],[2,'二路'],[4,'四路'],[8,'八路']],'每组行数')+opts(s,'kb',[1,2,4,8].map(n=>[n,n+' KiB']),'数据区')+opts(s,'block',[16,32,64].map(n=>[n,n+' B']),'块长')+fields(numeric(s,'addr','字节地址（十进制）',0,4194303));
+ const f=cacheFields(s),bits=bin(s.addr,22);
+ return finish(s,ctrl,labelCode('主存 4 MiB · 按字节编址',hex(s.addr,6)+'H')+
+ segments([[f.tag,'标记',f.tag+' 位'],[Math.max(5,f.i),'组号',f.i+' 位','c1'],[f.off,'偏移',f.off+' 位','c2']])+
+ tbl(['字段','二进制','数值'],[['标记',bits.slice(0,f.tag),f.t],['组号',bits.slice(f.tag,22-f.off),f.g],['块内偏移',bits.slice(-f.off),f.b]],1)+
+ readouts(['总行数',s.way*f.sets],['总组数',f.sets],['主存块号',f.n])+explain(`第 ${f.n} 块只能放进第 ${f.g} 组。组号从 0 起，取 ${f.n} mod ${f.sets}。组内共有 ${s.way} 个候选位置，还要检查有效位和标记才能知道是否命中。`))
+});
+lab('pages','虚页查表与地址拼接',{vpn:21,frame:53,offset:576,valid:1},s=>{
+ const ctrl=presets(s,[['例 4.6 · 00015240H',{vpn:21,frame:53,offset:576,valid:1}],['03FFF180H',{vpn:16383,frame:0,offset:384,valid:0}]])+opts(s,'valid',[[1,'在主存'],[0,'不在主存']],'表项')+fields(numeric(s,'vpn','虚页号（十进制）',0,1048575),numeric(s,'frame','页框号（十进制）',0,4095),numeric(s,'offset','页内偏移（十进制）',0,4095));
+ const off=hex(s.offset,3),vp=hex(s.vpn,5),pp=hex(s.frame,3);
+ return finish(s,ctrl,labelCode('虚拟空间 4 GiB · 4 KiB 页',vp+off+'H')+segments([[20,'虚页号 · 20 位',vp+'H'],[12,'偏移 · 12 位',off+'H','c2']])+
+ tbl(['虚页号','有效位','物理页号'],[[vp+'H',s.valid,s.valid?pp+'H':'不可用']],0)+
+ (s.valid?segments([[12,'页框号 · 12 位',pp+'H','c1'],[12,'偏移 · 12 位',off+'H','c2']]):'')+
+ labelCode('物理空间 16 MiB',s.valid?pp+off+'H':'缺页')+explain(s.valid?'替换页号，末三位十六进制数原样保留。单级页表有 2²⁰ 项。':'该表项无效。不能把当前页框号当成一次成功翻译的结果。',s.valid?'good':'care'))
+});
+lab('format','给不同地址数的指令分前缀',{three:15,two:14,one:22},s=>expandOpcodes(s));
+lab('registers','指令取完，PC 移动几个位置',{unit:1,at:256,len:32},s=>{
+ const n=s.len/(s.unit*8),next=s.at+n;
+ const ctrl=opts(s,'unit',[[1,'按字节'],[2,'按 16 位字']],'编址')+opts(s,'len',[[16,'16 位'],[32,'32 位'],[48,'48 位']],'指令长')+fields(numeric(s,'at','起点 PC（十进制）',0,65535));
+ return finish(s,ctrl,rail([['取指起点',s.at],['占用单元',n+' 个'],['顺序 PC',next]],2)+
+ tbl(['寄存器','含义','本次取指'],[['PC','下次取指地址',s.at+' → '+next],['AR','送给主存的地址','从 '+s.at+' 开始'],['DR','暂存读出的信息','指令内容'],['IR','当前执行的指令','接收本条指令']],0)+
+ explain(`一个地址对应 ${s.unit*8} 位。指令占 ${s.len} ÷ ${s.unit*8}＝${n} 个地址单位。这里按顺序取指，暂不考虑转移与地址回绕。`))
+});
+function transferPlayer(s,ctrl,rows,summary){
+ const nav=steps(s,rows.length),r=rows[s.step];
+ return finish(s,ctrl,nav+labelCode('第 '+(s.step+1)+' 拍 · '+r[0],r[1])+explain(r[2])+summary(s.step)+
+ tbl(['拍','阶段','微操作'],rows.map(([tag,op],i)=>[i+1,tag,op]),s.step))
+}
+const busFetchRows=[
+ ['取指','PC → AR、X','PC 是总线的唯一输出源，AR 和 X 可以同时接收。'],
+ ['取指','X ＋ 4 → Z','按字节编址的 32 位指令占 4 B。此时 PC 还没收到新地址。'],
+ ['取指','Z → PC，同拍 M[AR] → DR','Z 使用内部总线。主存通过另一条连接把指令送给 DR，地址仍由 AR 给出。'],
+ ['取指','DR → IR','IR 收到这条指令，接下来可以按操作码安排执行步骤。']
+];
+lab('fetch','跟踪四拍取指',{pc:100},s=>transferPlayer(s,fields(numeric(s,'pc','取指前 PC（十进制）',0,65531)),busFetchRows,i=>
+ readouts(['PC',s.pc+(i>=2?4:0)],['AR',s.pc],['X',s.pc],['Z',i>=1?s.pc+4:'—'],['DR',i>=2?'M['+s.pc+']':'—'],['IR',i>=3?'新指令':'原内容'])));
+lab('buspath','九拍完成一次主存读或写',{write:0,base:1000,disp:12,reg:9,mem:77},s=>{
+ const a=s.base+s.disp,w=s.write,ctrl=opts(s,'write',[[0,'读入寄存器'],[1,'写入主存']],'方向')+fields(numeric(s,'base','基址寄存器',128,65535),numeric(s,'disp','有符号位移',-128,127),numeric(s,'mem','此地址原内容',0,9999),numeric(s,'reg','R[rt] 原内容',0,9999));
+ const rows=[...busFetchRows,['计算','R[rs] → X','准备基址 '+s.base+'。'],['计算','X ＋ 位移 → Z','按十进制求有效地址 '+a+'，此时没有读取操作数。'],['执行','Z → AR','选择主存地址 '+a+'。'],w?['执行','R[rt] → DR','待写数据是 '+s.reg+'，还没有改写主存。']:['执行','M[AR] → DR','从地址 '+a+' 读出 '+s.mem+'，暂存在 DR。'],w?['执行','DR → M[AR]','写操作只改变这个内存单元。']:['执行','DR → R[rt]','读操作把数据送到目的寄存器。']];
+ return transferPlayer(s,ctrl,rows,i=>readouts(['访存地址',i>=5?a:'待算'],['DR',i>=7?(w?s.reg:s.mem):i>=2?'指令':'—'],['R[rt]',i===8&&!w?s.mem:s.reg],['M['+a+']',i===8&&w?s.reg:s.mem]))
+});
+function averageTime(s){
+ const cpi=(9*s.share+7*(100-s.share))/100,ps=s.out+Math.max(s.p,s.q)+s.setup;
+ return {cpi,ps,ghz:1000/ps,sec:s.ic*cpi*ps/10000}
+}
+lab('average','例 6.1 的指令组合与周期',{share:46,out:30,p:200,q:250,setup:20,ic:1000},s=>{
+ const {cpi,ps,ghz,sec}=averageTime(s);
+ return finish(s,presets(s,[['例 6.1',{share:46,out:30,p:200,q:250,setup:20,ic:1000}],['各一半',{share:50}],['全部 7 拍',{share:0}]])+fields(rangeF(s,'share','9 拍指令占比',0,100,'%'),numeric(s,'ic','指令数',1,10000,'亿'),numeric(s,'out','输出延迟',0,500,'ps'),numeric(s,'p','路径 A',1,1000,'ps'),numeric(s,'q','路径 B',1,1000,'ps'),numeric(s,'setup','建立时间',0,500,'ps')),
+ barCompare([['9 拍',s.share,s.share+'%'],['7 拍',100-s.share,100-s.share+'%','orange']],100)+
+ labelCode('平均 CPI',s.share+'% × 9 ＋ '+(100-s.share)+'% × 7 ＝ '+fmt(cpi))+
+ rail([['起点',s.out+' ps'],['并行取最大',Math.max(s.p,s.q)+' ps'],['终点',s.setup+' ps']],1)+
+ readouts(['最短周期',ps+' ps'],['最高主频',fmt(ghz,4)+' GHz'],['最短时间',fmt(sec,6)+' s'])+explain(`${s.ic} × 10⁸ 条 × ${cpi} 拍/条 × ${ps} × 10⁻¹² 秒/拍。试着只调短较快路径，观察总时间是否变化。`))
+});
+lab('microbase','一拍能发出这组微命令吗',{pc:1,dr:1,ar:1,x:0,ir:1},s=>{
+ const out=[s.pc?'PC':'',s.dr?'DR':''].filter(Boolean),dest=[s.ar?'AR':'',s.x?'X':'',s.ir?'IR':''].filter(Boolean);
+ const ctrl=presets(s,[['两源争用',{pc:1,dr:1,ar:1,x:0,ir:1}],['取指首拍',{pc:1,dr:0,ar:1,x:1,ir:0}],['取指末拍',{pc:0,dr:1,ar:0,x:0,ir:1}]])+
+ [['输出使能',['pc','dr']],['接收使能',['ar','x','ir']]].map(([label,list])=>htmlBlock('<small>'+label+'</small>'+list.map(k=>labButton(k.toUpperCase(),{[k]:1-s[k]},!!s[k],'','aria-pressed="'+!!s[k]+'"')).join(''),'opts')).join('');
+ const ok=out.length===1&&dest.length>0;
+ return finish(s,ctrl,rail([['源',out.join('、')||'未选'],['共用总线',out.length>1?'冲突':out.length?'1 份数据':'空闲'],['接收',dest.join('、')||'未选']],1)+
+ explain(ok?out[0]+' 可以同时送入 '+dest.join('、')+'。每个目的寄存器需要各自的写使能。':out.length>1?'两个源不能同时驱动同一总线。取消一个输出使能。':out.length?'还没有接收者。':'先选一个输出源。',ok?'good':'care')+labelCode('微地址由 μAR 给出','控存 → 微命令 → 微操作'))
+});
+lab('portaddr','给内存和端口分地址',{unified:1,bits:8,ports:16,a:248},s=>{
+ const all=2**s.bits,first=all-s.ports,inPort=s.a>=first,n=all-(s.unified?s.ports:0),h=v=>hex(v,Math.ceil(s.bits/4))+'H';
+ const ctrl=opts(s,'unified',[[1,'统一编址'],[0,'独立编址']])+opts(s,'bits',[8,10,12].map(n=>[n,n+' 位']),'地址宽')+opts(s,'ports',[16,32,64,128].map(n=>[n,n+' 个']),'端口数')+fields(numeric(s,'a','待查地址（十进制）',0,all-1));
+ return finish(s,ctrl,labelCode('按字节编址','端口编号 '+h(first)+'～'+h(all-1))+
+ segments(s.unified?[[n,'普通内存',n+' B'],[Math.max(s.ports,all*.2),'端口',s.ports+' 个','c1']]:[[1,'普通内存',n+' B'],[1,'独立端口',s.ports+' 个','c2']])+
+ readouts([h(s.a)+' 访存',s.unified&&inPort?'端口':'普通内存'],['端口指令',s.unified?'无需单独指令':inPort?'端口':'无对应设备'])+
+ explain('本例把端口编号固定在高地址区间。'+(s.unified?'统一编址从可用主存中扣除端口占用的位置。':'独立编址下编号可重合，由指令和控制信号选择空间。')))
+},s=>{s.a=limit(s.a,0,2**s.bits-1)});

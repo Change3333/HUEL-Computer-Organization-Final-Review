@@ -8,7 +8,7 @@ const countTried=ks=>ks.filter(k=>st.latest[k]&&B[k].a!=='?').length;
 const asRow=(s,c='')=>htmlBlock(s,'row '+c), small=(t)=>`<small>${t}</small>`;
 const h1=(txt)=>`<h1>${esc(txt)}</h1>`, go=icon('right',16);
 const extra=(x,cl='')=>htmlBlock(x,'supp '+cl);
-const numLabel=l=>l.ch+'.'+pad(l.index);
+const numLabel=l=>'第 '+l.ch+' 章 · 第 '+l.index+' 讲';
 const times=n=>`<span class="bytime">${icon('clock',14)}${n} 分钟</span>`;
 const markDone=l=>st.done[l.id]?`<span class="done">${icon('check',14)} 已学</span>`:'';
 const showIcon=(n,size=23)=>`<span style="--ch:${tones[n]}" class="chicon">${icon(ci[n],size)}</span>`;
@@ -60,7 +60,8 @@ function home(){
  <div class="row flexwrap hero-btns">${goLearn(l,a?'再看第一讲':now?'继续学习':'从零开始') }${link('plan/'+n,icon('plan',17)+'15 天复习计划','btn second')}</div>
  <div class="startnote">${now?'接着读':'建议起点'} &nbsp;·&nbsp; 第 ${l.ch} 章 &nbsp; ${link('lesson/'+l.id,esc(l.title),'textbtn')}</div></div>
  <div class="board" id="board">${board()}</div></section>
- <div class="strip panel"><div class="row"><b>${got} <span>/ 38 讲</span></b>${progress(got,38)}</div>${link('labs',icon('lab')+'38 个互动实验'+icon('chev',14),'stripitem') }${link('practice',icon('quiz')+'306 道练习'+icon('chev',14),'stripitem') }${link('focus',icon('target')+'复习重点'+icon('chev',14),'stripitem')}</div>
+ <div class="strip panel"><div class="row"><b>${got} <span>/ ${ALL.length} 讲</span></b>${progress(got,ALL.length)}</div>${link('labs',icon('lab')+ALL.length+' 个互动实验'+icon('chev',14),'stripitem') }${link('practice',icon('quiz')+allKeys.length+' 道练习'+icon('chev',14),'stripitem') }${link('focus',icon('target')+'复习重点'+icon('chev',14),'stripitem')}</div>
+ <div class="panel scopebrief"><div><strong>12 月 21 日范围修订</strong>4.2 只看基础，7 章只学 7.1，第 9 章止于 9.5.1。</div>${link('focus','查看九章范围'+go,'textbtn')}</div>
  ${rowTitle('','按章节学习',asRow(link('examples',icon('book',16)+'例题速查','textbtn')+act('catalog',icon('list',16)+'全部目录','textbtn'),'jumprefs'))}
  <div class="chapgrid">${CH.map(chapterTile).join('')}</div>
  <div class="homefoot panel"><div><h3>第一次复习，先做哪一题？</h3><p>留出 20 分钟，先在草稿上写 13，再试试 −13。写下你的想法，切换编码后再核对。</p></div>${link('lesson/codes/lab','比较四种机器码'+go,'btn light')}</div></div>`
@@ -69,11 +70,17 @@ function lessonLine(l,brief=false){
  const done=!!st.done[l.id];
  return link('lesson/'+l.id,`<span class="unitno ${done?'isdone':''}">${done?icon('check'):pad(l.index)}</span><div><span class="linetitle">${esc(l.title)}</span><small>${brief?'第 '+l.ch+' 章 · ':''}${esc(l.ref)}</small></div><div class="meta">${times(l.minutes)}${icon('chev',16)}</div>`,'lesson-line')
 }
+
+function scopeHint(n,full=false){
+ const [,,skip,,,note]=D.scopeNotes[n-1];
+ return `<div class="scopehint"><div><b>${n===1?'范围提示':'本章不讲'}</b><span>${esc(n===4?'4.2.4　DRAM 的发展':skip)}</span></div>${n===4?'<div><b>只看概念</b><span>4.2.1～4.2.3，认识器件、地址复用和刷新方式，不练大题。</span></div>':''}${full?'<p>'+esc(note)+'</p>':link('focus/'+n,'查本章范围和习题'+go,'textbtn')}</div>`
+}
 function chapter(n){
  const c=chapterNum(n),ls=units(n),cnt=amount(ls),start=ls.find(x=>!st.done[x.id])||ls[0],quiz=chapterQuiz(n);
  return `<div class="shell narrow">${crumbs(link('home','课程'),nameUnit(n))}<div class="chaphero panel" style="--ch:${tones[n]}"><div class="row">${showIcon(n,28)}<div class="cap">第 ${pad(n)} 章 &nbsp; / &nbsp; ${cnt} 讲已完成</div></div>${h1(c.title)}<p>${esc(c.lead)}</p>
  <div class="chapteractions row flexwrap">${goLearn(start,cnt?'继续学习':'开始本章') }${link('examples/'+n,icon('book',16)+'例题速查','btn second') }${link('labs/'+n,icon('lab',16)+'本章实验','btn second') }${testsLink('ch'+n,'章末自测 · '+quiz.length+' 题')}</div></div>
  <div class="trio panel">${[['target','学完能做什么',c.target],['alert','容易卡在哪里',c.hard],['pin','复习范围',c.scope]].map(([i,t,d])=>`<div><h3>${icon(i,17)}${t}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+ ${scopeHint(n)}
  ${rowTitle('','本章课程',countbadge(cnt,ls.length))}<div class="panel lines">${ls.map(l=>lessonLine(l)).join('')}</div>
  <div class="banner panel"><div><h3>学完后，试着合书做题</h3><p>先答每讲的随堂题和手算题，再回到易错的知识点。</p></div><div class="row flexwrap">${link('bank/ch'+n,'全部题目','btn second') }${testsLink('ch'+n,'章末自测','btn primary')}</div></div>
  <div class="row between footlinks">${n>1?link('chapter/'+(n-1),icon('left',15)+CH[n-2].title,'textbtn'):''}${n<9?link('chapter/'+(n+1),CH[n].title+go,'textbtn'):link('report','学习记录'+go,'textbtn')}</div></div>`
@@ -166,14 +173,14 @@ const markedModels=flag=>D.models.filter(v=>st.choices[modelKey(v)]===flag);
 const secondary=[
  '',
  '用性能指标练三次，熟悉 CPI、时间和速度的关系。',
- '先做例 2.2、2.6、2.7、2.8，再补定点小数。习 2.2（1）～（14）在本章习题中。',
- '先会判溢出，再做例 3.10、3.11 的逐轮表，最后练浮点加减。跳过除法例 3.12、3.13。习题号另列。',
- '先读两张图。做完图 4.15，点本章习题，做书 144 页习 4.8～4.10。',
- '先去本章习题做书 183 页习 5.7、5.8。正文 5.7 的例 5.5、5.6 可接着练，前四题用于补基础。',
- '先做例 6.3～6.6。例 6.1 和 6.2 用来对比数据通路，帮助理解例 6.4。',
- '正文 7.1 按图复习。照图 7.4 画出一张不带停顿的时空图，再尝试改变指令条数。',
- '跳过正文 8.3、8.4。例 8.3 和例 8.4 在正文 8.2，题目保留。这里的 GB/s 按十进制计算。',
- '正文 9.5.3 起跳过。例 9.4 作为补充，和例 9.1 放在一起比较。'
+ '先做例 2.1～2.8 和习 2.2 的前 14 题。例 2.9～2.11 供类型转换和校验补练。',
+ '先判溢出，再跟例 3.10、3.11 列乘法表。例 3.12、3.13 属于除法，直接跳到例 3.14。',
+ '4.2 仅辨基础概念。下列例题属于后续小节。先做 4.1、4.3、4.6，有余力再对照两种遍历与替换算法。',
+ '跟例 5.1 练操作码，例 5.2～5.4 练格式和寻址。止于正文 5.7 前。',
+ '先按表 6.3、6.4 逐拍走一遍单总线，再做例 6.1。微程序看 6.6.1 和 6.6.2 的概念与组成。',
+ '只读 7.1。先画图 7.4，再改变指令条数，分别读首条和末条的完成时刻。',
+ '例 8.3 和例 8.4 在正文 8.2，继续练。这里的 GB/s 按十进制计算。',
+ '做完例 9.1～9.3，读到 9.5.2 标题前结束。'
 ];
 function modelStrip(){
  return `<span>已独立做出 <b>${markedModels(1).length} / ${D.models.length}</b></span>${link('examples/repeat',icon('again',15)+'再练清单 · '+markedModels(2).length,'textbtn')}`
@@ -225,7 +232,7 @@ function examplesPage(tag){
   ${repeat?'':'<p>'+esc(secondary[n])+'</p>'}${rows.map(modelRow).join('')}</section>`
  }).join('');
  return `<div class="shell readingwide models">${crumbs(link('practice','练习中心'),repeat?link('examples','教材例题速查'):'教材例题速查',...(repeat?['再练清单']:[]))}
- ${heading('按书上编号查 · 45 道例题和 3 道读图题',repeat?'再练清单':'教材例题速查',repeat?'重新盖住答案做一遍。能独立写出步骤时，点“独立做出”移出清单。':'先在纸上列第一步，卡住再开提示，算完才核对。按自己实际掌握的情况标记，不计入答题分数。')}
+ ${heading('按教材编号查 · 46 道例题和 1 道读图题',repeat?'再练清单':'教材例题速查',repeat?'重新盖住答案做一遍。能独立写出步骤时，点“独立做出”移出清单。':'先在纸上列第一步，卡住再开提示，算完才核对。按自己实际掌握的情况标记，不计入答题分数。')}
  <div class="row between flexwrap" id="modelstrip" aria-live="polite">${modelStrip()}</div>
  ${filterNav('examples',tag,[['','全部'],...CH.map(c=>[c.num,'第 '+c.num+' 章'])])}
  ${cards||nothing('再练清单是空的','做题时点“还要再练”，就能在这里重新找到它。',link('examples/2','从第二章开始'+go,'btn primary'))}</div>`
@@ -240,11 +247,11 @@ function focusPage(tag){
   const text=D.check.map((v,i)=>[...v,i]).filter(([id])=>L[id].ch===num).map(([id,title,pg,stem,ans,i])=>foldRow(title,stem,ans,asRow(docLink(pg)+link('lesson/'+id+'/example','回例题'+go,'textbtn')+link('lab/'+id,'做实验'+go,'textbtn'),'flexwrap'),'work'+i)).join('');
   return `<section class="panel chfocus" id="scope${num}">
    <div class="row between"><h2>${showIcon(num,20)}第 ${num} 章 · ${esc(c.short)}</h2>${asRow(link('examples/'+num,'本章例题'+go,'textbtn')+link('chapter/'+num,'去学习'+go,'textbtn'),'flexwrap')}</div>
-   <p>${esc(c.scope)}</p>${keys.length?htmlBlock(keys.map(k=>link('bank/text/'+k,esc(B[k].label),'pillink')).join(''),'row flexwrap'):''}
+   <p>${esc(c.scope)}</p>${scopeHint(num,true)}${keys.length?htmlBlock(keys.map(k=>link('bank/text/'+k,esc(B[k].label),'pillink')).join(''),'row flexwrap'):''}
    <div class="row flexwrap examlinks">${ls.map(l=>link('lesson/'+l.id+'/example',esc(l.sample[0])+icon('chev',14),'examlink')).join('')}</div>
    ${D.bridges.some(v=>L[v[0]].ch===num)?htmlBlock(D.bridges.map(([id,t],i)=>L[id].ch===num?link('lesson/'+id+'/bridge'+i,esc(t)+icon('chev',14),'examlink minorlink'):'').join(''),'row flexwrap bridgekeys'):''}${text?htmlBlock(text,'folds'):''}</section>`
  }).join('');
- return `<div class="shell readingwide">${crumbs(link('practice','练习中心'),'复习重点')}${heading('先做例题','按题号找复习内容','“习”是章末习题，“例”是正文例题。第 2～4 章按习题号排。选择题按同类考点另编，书上题号供对照。范围为学习建议，请以任课教师通知为准。')}
+ return `<div class="shell readingwide">${crumbs(link('practice','练习中心'),'复习重点')}${heading('12 月 21 日修订 · 例题优先','复习范围与教材题号','按任课教师的“不讲内容”排除正文小节。“例”和“习”分别按例题和章末题编号，课堂讲次单独计数。保留的内容可用于复习，具体考点和题型以老师通知为准。')}
  ${filterNav('focus',tag,[['','全书'],...CH.map(c=>[c.num,'第 '+c.num+' 章'])])}${selected}</div>`
 }
 
@@ -255,25 +262,26 @@ const reviewSteps=[
  [[60,'综合卷闭卷练习','跨九章检查。遇到熟题也要先写出理由。'],[30,'看解析，定位薄弱章节','错题旁写清读错条件、漏步骤还是公式记错。'],[60,'用纸笔做 B 卷','优先做第 3、4、6、7、8 题。总线 MB/s 和 GB/s 按十进制。'],[30,'合书重新画一次','从数据通路、时空图和中断轨迹中选最不熟悉的一个。']],
  [[25,'独立完成 12 问','先看问题，口述答案后再展开。'],[70,'错题盲做','从基础卷、专项和手算错题里各选一道。没有错题就重做最不确定的三道。'],[55,'重做相关例题','根据下方问题的复习日，回去做对应的一道例题。'],[30,'默写公式与单位','检查位宽、字节与位、拍数和主频。核对考试时间地点，停止开新题。']]
 ];
-const doneStep=(day,i)=>!!st.choices['step'+day+'-'+i];
+const stepKey=(day,i)=>([6,7,8,9,10,12,13,14,15].includes(+day)?'r2step':'step')+day+'-'+i;
+const doneStep=(day,i)=>!!st.choices[stepKey(day,i)];
 const stepCount=day=>arr(4).filter(j=>doneStep(day,j)).length;
 
 /* Direct links in the plan use the printed numbers, including the two distinct 3.10s. */
 const studyCues=[
  ['lab/bits|试进制','2.1 2.2 2.3 2.4 2.5 2.6','w0 T01|习2.2（1～8）','bank/wrong|订正错题'],
  ['examples/repeat|再练清单 bank/wrong|错题本','2.7 lab/float|编码实验','2.8 T09|习2.2（9～14）','lab/precision|试浮点精度'],
- ['T17 w3 w2','3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.8 3.9','w4 w5 T15 T16','w10 lab/alu|验算标志位'],
- ['lab/shift|试算术右移','3.10 w6 lab/signmul|自己填表','3.11 w7 lab/booth|Booth回放','lab/array|看阵列乘法'],
+ ['T17 w3 w2','3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.8 3.9','w4 w5 T16','w10 lab/alu|验算标志位'],
+ ['lab/shift|试算术右移','3.10 w6 lab/signmul|自己填表','3.11 w7 lab/booth|Booth回放','T15 lab/array|看阵列乘法'],
  ['lab/float|拆字段 lab/booth|回看上一轮','3.14 3.15 T18 w8','3.16 w9','lab/fadd|补码加减 lab/ieeeadd|IEEE加减'],
- ['w13 lab/memory|读时序','4.14 4.15 w14','T19|习4.2变式 w15 w16 w17','lab/refresh|改行数和周期'],
- ['lesson/machine/start|五大部件 lesson/software/read|软件分类','1.1 1.2 1.3','5.2 5.3 w18','w19 lab/ea|拆字段'],
- ['5.6 lab/mips/p2|读数组与循环','6.2 lab/path|数据通路','6.3 6.4 6.1','lab/cycles|比较耗时'],
- ['lab/cycles/p1|看三级时序 lesson/cycles/bridge11|三种控制方式','6.5 lab/control|看状态图','lab/micro/p1|走一遍微地址','6.6 lab/micro|算控存容量'],
- ['6.6 lab/control|回画状态图','lab/exception|判断断点 lab/exception/p1|中断响应条件','7.4 lab/pipe|画时空图','lab/pace|改各段用时'],
- ['lesson/band/bridge16|谁是主设备','8.1 8.2 8.3','lab/arbiter|三种仲裁','8.4 lab/timing|改等待拍数'],
- ['lab/ports|读端口 lab/ports/p1|谁在搬数据','9.1 9.2 lab/poll|核算占用率','9.3 lab/irq|画轨迹 lab/irq/p1|匹配屏蔽字','9.4 lab/io|找临界速度'],
+ ['w13 lab/memory|读时序','lab/ram|辨认器件 T19|习4.2变式 w14 w15 w16 w17','lab/expand|芯片扩展 4.1','4.2 4.3 4.6 lab/cache|拆地址 lab/pages|查页表'],
+ ['lesson/machine/start|五大部件 lesson/software/read|软件分类','1.1 1.2 1.3','5.1 lab/format|分配操作码','lesson/format/read|指令类型 bank/d7|今日短练'],
+ ['5.2 5.3 5.4 lab/ea|拆字段','lab/pc|计算位移','lesson/registers/read|寄存器 lab/registers|改变编址单位','lab/fetch|取指四拍'],
+ ['lab/fetch|重画取指','lab/buspath|对比读写','6.1 lab/average|程序用时','bank/d9|今日短练'],
+ ['lesson/microbase/read|微命令与微操作 lab/microbase|检查总线','lesson/microbase/example|看图理解','7.4 lab/pipe|画时空图','lab/pace|改各段用时'],
+ ['lesson/band/bridge6|谁是主设备','8.1 8.2 8.3','lab/arbiter|三种仲裁','8.4 lab/timing|改等待拍数'],
+ ['lab/ports|读端口 lab/portaddr|比较编址','lab/ports/p1|谁在搬数据','9.1 9.2 lab/poll|核算占用率','9.3 lab/irq|画服务轨迹'],
  ['test/mid|基础卷','bank/wrong|错题本 bank/quick|九章热身','','examples/repeat|再练清单'],
- ['test/mix|综合卷','report|查看记录','','lab/path|数据通路 lab/pipe|时空图 lab/irq|中断轨迹'],
+ ['test/mix|综合卷','report|查看记录','','lab/buspath|单总线访存 lab/pipe|时空图 lab/irq|中断轨迹'],
  ['','bank/wrong|错题本','examples/repeat|再练清单 examples|例题速查','']
 ];
 function cueLinks(cues){
@@ -336,7 +344,7 @@ function planPage(num){
  <article class="today"><div class="todaytop"><div><div class="eyebrow">第 ${pad(day)} 天 &nbsp; / &nbsp; 共 15 天</div><h2>${esc(D.dates[day-1])}</h2></div><div id="dailycount">${countbadge(amountDone,steps.length)}${progress(amountDone,steps.length)}</div></div>
  ${unitsBox}
  ${rowTitle('','3 小时怎么用',badge('完成后打勾'))}<div class="schedule panel">${schedule}</div>
- ${!final?extra(`<strong>有第 4 小时再做</strong><p>${routine?esc(d.extra):'补完手算卷中的其余题，计分时把选做与整卷区分开。'}</p>${day===8?cueLinks('5.5 lab/mips/p1|x86译码'):''}`):''}
+ ${!final?extra(`<strong>有第 4 小时再做</strong><p>${routine?esc(d.extra):'补完手算卷中的其余题，计分时把选做与整卷区分开。'}</p>${day===8?cueLinks('w18 w19'):day===6?cueLinks('4.4 4.5'):day===2?cueLinks('2.9 2.10 2.11'):''}`):''}
  ${drills}
  <div class="row between footlinks">${day>1?link('plan/'+(day-1),icon('left',16)+'前一天','textbtn'):link('home','回课程','textbtn')}${!final?link('plan/'+(day+1),'第 '+(day+1)+' 天'+go,'btn light'):link('report','看学习记录'+go,'btn light')}</div></article></div></div>`
 }
@@ -347,7 +355,7 @@ function report(){
  const fn=(label,num,den)=>`<div><small>${label}</small><strong>${num}<span> / ${den}</span></strong>${progress(num,den)}</div>`;
  const rows=CH.map(c=>{const n=c.num,ls=units(n),keys=byCh(n).filter(k=>B[k].a!=='?'),active=countTried(keys),right=countRight(keys);return `<div class="progitem">${link('chapter/'+n,showIcon(n,17)+esc(c.short),'row')}<div>${progress(amount(ls),ls.length)}<span>${amount(ls)} / ${ls.length} 讲</span></div>${link('bank/ch'+n,active?'对 '+right+' / 已答 '+active:'还未答题','textbtn')}</div>`}).join('');
  return `<div class="shell narrow">${heading('仅在此浏览器保存','学习记录','按最近一次有效作答统计。重做正确后自动移出错题本，只看解法的题目不新增成绩。',goLearn(l,st.last?'继续学习':'开始学习'))}
- <div class="panel stats">${fn('已学完的课',done,38)}${fn('操作过的实验',Object.keys(st.labs).length,38)}${fn('已答计分题',countTried(allKeys),allKeys.length-uncertain.length)}${fn('答对 / 已答',countRight(allKeys),countTried(allKeys))}</div><div class="goalstat row between"><span>${icon('target',16)} 动手挑战已通过 ${ALL.filter(t=>st.choices['goal'+t.id]).length} / 38</span>${link('labs','做实验'+go,'textbtn')}</div>
+ <div class="panel stats">${fn('已学完的课',done,ALL.length)}${fn('操作过的实验',ALL.filter(t=>st.labs[t.id]).length,ALL.length)}${fn('已答计分题',countTried(allKeys),allKeys.length-uncertain.length)}${fn('答对 / 已答',countRight(allKeys),countTried(allKeys))}</div><div class="goalstat row between"><span>${icon('target',16)} 动手挑战已通过 ${ALL.filter(t=>st.choices['goal'+t.id]).length} / ${ALL.length}</span>${link('labs','做实验'+go,'textbtn')}</div>
  <div class="goalstat row between flexwrap examstat"><span>${icon('book',16)} 例题自评已做出 ${markedModels(1).length} / ${D.models.length}</span>${asRow(link('examples/repeat','再练清单 · '+markedModels(2).length,'textbtn')+link('examples','查例题'+go,'textbtn'),'flexwrap')}</div>
  <div class="rowtitle"><h2>错题本 <span class="stat">${errors.length} 题</span></h2>${errors.length?link('bank/wrong','全部重做'+go,'btn primary sm'):''}</div>
  ${errors.length?htmlBlock(errors.slice().sort((a,b)=>st.latest[b].time-st.latest[a].time).slice(0,5).map(k=>link('bank/wrong/'+k,`<span class="qname">${esc(problemName(k))}</span><span>${esc(B[k].stem)}</span>${icon('chev',15)}`,'errlink')).join(''),'panel'):nothing('暂时没有待订正的题','选错或填错的题会自动收进来。',link('practice','做几道题'+go,'textbtn'))}
@@ -371,8 +379,11 @@ function safeState(src){
   for(const group of ['done','labs','saved','visited'])if(src[group]?.[i])x[group][i]=time(src[group][i])||1;
   if(typeof src.notes?.[i]==='string')x.notes[i]=src.notes[i].slice(0,6000)
  }
+ for(const i of ["chips", "control", "cycles", "exception", "io", "micro", "mips", "path", "refresh"]){
+  if(typeof src.notes?.[i]==='string')x.notes[i]=src.notes[i].slice(0,6000)
+ }
  for(let d=1;d<=15;d++)for(let j=0;j<4;j++){
-  const k='step'+d+'-'+j;if(src.choices?.[k]===true)x.choices[k]=true
+  const k=stepKey(d,j);if(src.choices?.[k]===true)x.choices[k]=true
  }
  for(const m of D.models){const k=modelKey(m);if([1,2].includes(src.choices?.[k]))x.choices[k]=src.choices[k]}
  function goodValue(k,v){return typeof v==='string'&&v.trim()&&v.length<=72&&(B[k].kind==='fill'||Object.hasOwn(B[k].opts,v))}
@@ -381,6 +392,7 @@ function safeState(src){
  }
  for(const id of ['mid','mix',...CH.map(c=>'ch'+c.num)]){
   const a=src.attempts[id],def=paperDef(id);if(!a||typeof a!=='object')continue;
+  if(a.rev!==2&&['mid','mix','ch4','ch5','ch6','ch9'].includes(id))continue;
   const qa=freshPaper();for(const k of def.keys){
    if(goodValue(k,a.answers?.[k]))qa.answers[k]=a.answers[k];
    if(a.flags?.[k]===true)qa.flags[k]=true
@@ -420,7 +432,7 @@ function about(){
  <p>知识点与书页号参考谭志虎《计算机组成原理（微课版）》第 2 版。课件编号仅供有对应版本的同学定位。网页不含教材 PDF、教师课件或原始试卷。没有这些文件也能学习、做实验和答题。</p>
  <p>可选用本机已有的教材 PDF，文件只在当前页面临时关联。PDF 页序等于印刷页号加下面的偏移量。如果书上第 1 页在文件第 14 页，填 13。阅读器可能忽略跳页参数。</p>
  <div class="row flexwrap"><label>页码偏移 <input type="number" id="bookoffset" min="0" max="500" step="1" value="${bookOffset}" style="max-width:85px"></label>${act('book',icon('book')+'选择本机 PDF','btn light sm')}${docLink(18,true)}</div>
- <h3>题库与计分</h3><p>306 道练习含随讲题 114 道、基础卷 70 道、专项练习 73 道、教材考点变式 25 道及综合变式 24 道。综合卷另从这些练习中选出与基础卷不同的 70 题。书中例题与习题用于定位，练习、提示及参考解为学习整理。</p>
+ <h3>题库与计分</h3><p>312 道练习含随讲题 120 道、基础卷 70 道、专项练习 73 道、教材考点变式 25 道及综合变式 24 道。综合卷另从这些练习中选出与基础卷不同的 70 题。书中例题与习题用于定位，练习、提示及参考解为学习整理。</p>
  <h3>数据与隐私</h3><p>本工具在浏览器中保存学习进度与笔记。换设备、文件改名或清理数据前，请从${link('report','学习记录','textbtn')}导出备份。不会把选择的教材、作答或笔记发送到服务器。离线与在线进度需手动导出、导入。</p>
  <h3>开放源码</h3><p>课程交互设计参考<a href="https://gitee.com/yaojianfeng/shujuku-2026" target="_blank" rel="noopener noreferrer" class="textbtn">数据库课程项目</a>。代码、勘误和版本下载见 <a href="https://github.com/Change3333/HUEL-Computer-Organization-Final-Review" class="textbtn" target="_blank" rel="noopener noreferrer">GitHub 仓库 ${icon('ext',13)}</a>。</p>
  <details><summary>MIT 许可</summary><pre style="font:inherit;white-space:pre-wrap;padding:0 12px">${esc($('#license').textContent)}</pre></details></div>`)
@@ -429,7 +441,7 @@ function catalog(){
  modal('课程目录',`<div class="row between flexwrap">${link('plan','按 15 天学'+go,'textbtn') }${act('search',icon('search',16)+'搜索知识点','textbtn')}</div><div class="catalog">${CH.map(c=>`<section><h3>${link('chapter/'+c.num,nameUnit(c.num)+' · '+esc(c.title)+go,'row')}</h3>${units(c.num).map(l=>link('lesson/'+l.id,`<span>${st.done[l.id]?icon('check',14):pad(l.index)}</span>${esc(l.title)}`,current[1]===l.id?'here':'')).join('')}</section>`).join('')}</div>`,'catalogpop');
  $('.catalog .here')?.scrollIntoView({block:'center'})
 }
-const synonyms={bits:'二进制 十六进制 进制转换 十进制小数',codes:'源码 反码 移码 编码 原码 负零 补码 双符号',float:'IEEE754 浮点数 规格化',precision:'多重浮点数 双精度 舍入',parity:'汉明码 海明码 奇偶校验',booth:'布斯 补码一位乘法',alu:'CF OF 无符号 加法器 补码加减',signmul:'源码一位乘法 原码一位乘法',cycles:'CPI 单周期 多周期',chips:'地址引脚 片选',path:'MIPS 数据通路',control:'状态图 控制器 硬布线',pipe:'时间空间图 流水线',irq:'中断优先级 屏蔽码 嵌套 中断屏蔽字',ea:'有效地址 变址 基址',fadd:'浮点数加减 对阶',pc:'相对寻址 PC 位移',memory:'存储时间 存储周期 存取周期'};
+const synonyms={bits:'二进制 十六进制 进制转换 十进制小数',codes:'源码 反码 移码 编码 原码 负零 补码 双符号',float:'IEEE754 浮点数 规格化',precision:'多重浮点数 双精度 舍入',parity:'汉明码 海明码 奇偶校验',booth:'布斯 补码一位乘法',alu:'CF OF 无符号 加法器 补码加减',signmul:'源码一位乘法 原码一位乘法',average:'平均 CPI 单总线 拍长 程序时间',ram:'SRAM DRAM ROM 刷新方式',expand:'位扩展 字扩展 交叉存储',cache:'Cache 高速缓存 映射 LFU LRU',pages:'虚存 虚拟地址 页表 页框',format:'扩展操作码 指令格式 RISC CISC',fetch:'数据通路 取指 PC IR 单总线',buspath:'单总线 访存 读写',microbase:'微程序控制器 控存 微命令',portaddr:'统一编址 独立编址',pipe:'时间空间图 流水线',irq:'中断优先级 屏蔽码 嵌套 中断屏蔽字',ea:'有效地址 变址 基址',fadd:'浮点数加减 对阶',pc:'相对寻址 PC 位移',memory:'存储时间 存储周期 存取周期'};
 const norm=x=>String(x).normalize('NFKC').toLowerCase().replace(/[\s·，。、\/_：-]+/g,'');
 const index=[];
 function entry(cat,title,desc,href,alias='',priority=0){index.push({cat,title,desc,href,titleN:norm(title),descN:norm(desc),alias:norm(alias),priority})}
@@ -469,7 +481,7 @@ function hilite(str,q){
 function renderHits(term){
  const value=term.trim(),q=norm(value);hitPos=0;searching=value;
  const box=$('#hitbox');
- if(!q){hits=[];box.innerHTML=`<div class="muted fine">试试知识点、题号或例题名</div><div class="row flexwrap">${['补码','IEEE 754','浮点加减','习 5.7','例 9.3','S13','流水线','中断屏蔽'].map(v=>act('suggest/'+v,esc(v),'pillink')).join('')}</div>`;return}
+ if(!q){hits=[];box.innerHTML=`<div class="muted fine">试试知识点、题号或例题名</div><div class="row flexwrap">${['补码','IEEE 754','浮点加减','例 5.1','例 9.3','S13','流水线','中断屏蔽'].map(v=>act('suggest/'+v,esc(v),'pillink')).join('')}</div>`;return}
  const ranked=[];
  for(const r of index){
   const score=r.titleN===q?50:r.titleN.startsWith(q)?30:r.titleN.includes(q)?20:r.descN.includes(q)?12:r.alias.includes(q)?8:0;
@@ -537,7 +549,10 @@ function parsedHash(){
  let t=location.hash.slice(1);try{t=decodeURIComponent(t)}catch{return ['home']}
  const v=t.split('/').slice(0,3),[p,id,a]=v;
  if(!['home','lesson','chapter','lab','labs','plan','practice','focus','examples','report','bank','test'].includes(p)||v.some(x=>!/^[a-zA-Z\d-]{0,32}$/.test(x)))return ['home'];
- if((p==='lesson'||p==='lab')&&!Object.hasOwn(L,id))return ['home'];
+ if((p==='lesson'||p==='lab')&&!Object.hasOwn(L,id)){
+  const retired={chips:4,refresh:4,mips:5,path:6,cycles:6,control:6,micro:6,exception:6,io:9};
+  return Object.hasOwn(retired,id)?['focus',String(retired[id])]:['home']
+ }
  if((p==='chapter'||id&&['labs','focus'].includes(p))&&!/^[1-9]$/.test(id))return ['home'];
  if(p==='examples'&&id&&!/^(?:[1-9]|repeat)$/.test(id))return ['examples'];
  if(p==='plan'&&id&&!/^(?:[1-9]|1[0-5])$/.test(id))return ['plan'];
@@ -593,7 +608,7 @@ function uiAction(bt){
   case 'complete':if(l){
    if(st.done[l.id])delete st.done[l.id];else st.done[l.id]=Date.now();save();
    const done=!!st.done[l.id];bt.className='btn '+(done?'second':'primary');bt.innerHTML=icon('check',16)+(done?'已学完 · 撤销':'标记本讲已学完');bt.setAttribute('aria-pressed',done);
-   $('.sidecourse').outerHTML=sidebar(l);lastSpy='';scrollSpy();toast(done?'已完成 '+learned()+' / 38 讲':'已取消完成标记')
+   $('.sidecourse').outerHTML=sidebar(l);lastSpy='';scrollSpy();toast(done?'已完成 '+learned()+' / '+ALL.length+' 讲':'已取消完成标记')
   }break;
   case 'recall':{
    const zone=$('.concepts'),closed=zone.classList.toggle('conceal');$$('.concept',zone).forEach(el=>el.classList.remove('peek'));
@@ -663,7 +678,7 @@ document.addEventListener('change',e=>{
  }
  if(el.id==='pagejump'||el.dataset.pages)location.hash='bank/'+(current[1]||'all')+'/'+el.value;
  if(el.dataset.daycheck){
-  st.choices['step'+el.dataset.daycheck]=el.checked;const d=+el.dataset.daycheck.split('-')[0],n=stepCount(d);
+  st.choices[stepKey(...el.dataset.daycheck.split('-'))]=el.checked;const d=+el.dataset.daycheck.split('-')[0],n=stepCount(d);
   save();$('#dailycount').innerHTML=countbadge(n,4)+progress(n,4);
   const button=$$('.dlink')[d-1];$('.ico',button)?.remove();if(n===4)button.insertAdjacentHTML('beforeend',icon('check',14))
  }
@@ -691,5 +706,10 @@ window.addEventListener('hashchange',()=>paintRoute(true));
 window.addEventListener('scroll',()=>{if(!scrollReq)scrollReq=requestAnimationFrame(()=>{scrollReq=0;scrollSpy()})},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stopPlaying();paintLab(false)}});
 if('scrollRestoration'in history)history.scrollRestoration='manual';
+// Retain one local recovery copy before updating an existing edition.
+try{
+ if((Object.keys(st.latest||{}).some(k=>!Object.hasOwn(B,k))||Object.values(st.attempts||{}).some(a=>a.rev!==2)||Object.keys(st.notes||{}).some(k=>!Object.hasOwn(L,k)))&&!localStorage.getItem(key+'-before-20261221'))
+   localStorage.setItem(key+'-before-20261221',JSON.stringify(st))
+}catch{}
 try{st=safeState(st)}catch{st=initial()}
 theme();save();paintRoute();

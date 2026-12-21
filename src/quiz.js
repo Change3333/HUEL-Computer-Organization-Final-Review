@@ -1,13 +1,14 @@
 
 /* The same feedback rules are used by inline checks and papers. */
 const familyTags={T:'教材考点变式',S:'基础卷',J:'基础卷',A:'专项练习',B:'专项练习',C:'随堂练习',P:'预测题',F:'手算填空',Z:'自编变式'};
-const groupKeys=(list,letters)=>list.filter(k=>letters.includes(k[0])).sort();
+const textOrder=k=>Number(B[k].label.match(/（([0-9]+)）/)?.[1]||0);
+const groupKeys=(list,letters)=>list.filter(k=>letters.includes(k[0])).sort(letters==='T'?(a,b)=>B[a].ch-B[b].ch||textOrder(a)-textOrder(b):undefined);
 const chapterQuiz=n=>units(n).flatMap(l=>[l.question,l.fill]);
 const fullMid=()=>[...groupKeys(allKeys,'S'),...groupKeys(allKeys,'J')];
 const problemName=k=>`${sourceLabel(k)}${'CFP'.includes(k[0])?' · '+k:''}`;
 const qtype=k=>({j:'判断',s:'单选',fill:'填空'})[B[k].kind];
 const uncertain=allKeys.filter(k=>B[k].a==='?');
-const quickKeys=['P03','P05','P12','P20','P21','P27','P29','P31','P37'];
+const quickKeys=['P03','P05','P12','P39','P43','P44','P29','P31','P37'];
 const cleanIn=s=>String(s??'').normalize('NFKC').trim().replace(/[\s，,]/g,'').replace(/−/g,'-').toUpperCase();
 function mark(k,v){
  const q=B[k];if(q.a==='?')return null;
@@ -15,7 +16,7 @@ function mark(k,v){
  if(q.kind!=='fill')return v===q.a;
  let given=cleanIn(v),wanted=cleanIn(q.a);
  if(q.exact){
-  if(['float','width','pc','ea','ieeeadd','exception'].includes(q.lesson))given=given.replace(/^0X/,'').replace(/H$/,'').replace(/H(?=[\dA-F]{2}$)/,'');
+  if(['float','width','pc','ea','ieeeadd'].includes(q.lesson))given=given.replace(/^0X/,'').replace(/H$/,'').replace(/H(?=[\dA-F]{2}$)/,'');
   else given=given.replace(/^0B/,'').replace(/B$/,'').replace(/₂$/,'');
   return wanted===given
  }
@@ -86,7 +87,7 @@ function bankSet(tag='all'){
  const sets={all:['所有练习',allKeys],mid:['基础卷',fullMid()],daily:['专项练习',groupKeys(allKeys,'AB')],text:['教材考点变式',groupKeys(allKeys,'T')],fill:['手算填空',groupKeys(allKeys,'F')],guess:['预测题',groupKeys(allKeys,'P')],class:['随堂练习',groupKeys(allKeys,'C')],extra:['自编变式',groupKeys(allKeys,'Z')],quick:['九章热身',quickKeys],wrong:['待订正的题',wrongKeys()]};
  let tuple=sets[tag];
  if(/^ch[1-9]$/.test(tag)){const n=+tag.slice(2);tuple=[CH[n-1].title,byCh(n)]}
- if(/^t(?:1|2|3|5|6)$/.test(tag)){
+ if(/^t(?:1|2|3|4|5|6)$/.test(tag)){
   const n=+tag.slice(1),keys=groupKeys(allKeys.filter(k=>B[k].day===n),'T');tuple=['第 '+n+' 天 · 教材考点变式',keys]
  }
  if(tag.startsWith('l-')&&Object.hasOwn(L,tag.slice(2))){const l=L[tag.slice(2)];tuple=[l.title,l.keys]}
@@ -98,7 +99,7 @@ const qgroups=[['text','教材考点变式','习 2.2、3.2、4.2，按题号对�
 const bankStats=ks=>`已答 ${countTried(ks)} / ${ks.filter(k=>B[k].a!=='?').length} · 答对 ${countRight(ks)}`;
 function practice(){
  const wrong=wrongKeys().length;
- return `<div class="shell">${heading('练习与检测','练习中心','随练随看解析，也可整套作答，交卷后再核对。共 306 道，两套自测卷不重题。',link('bank/wrong',icon('again')+'错题回练 · '+wrong,'btn second'))}
+ return `<div class="shell">${heading('练习与检测','练习中心','随练随看解析，也可整套作答，交卷后再核对。共 312 道，两套自测卷不重题。',link('bank/wrong',icon('again')+'错题回练 · '+wrong,'btn second'))}
  <section class="examgrid"><div class="deep"><div class="eyebrow">${icon('quiz')}整卷训练</div><h2>基础卷与综合卷</h2><p>每套 30 道单选、40 道判断。可以暂时离开，回来接着做。综合卷从现有练习选题。</p><div class="row flexwrap">${testsLink('mid',paperVerb('mid')+'基础卷','btn white') }${testsLink('mix',paperVerb('mix')+'综合卷','btn ghostwhite')}</div></div>
  <div class="focusbox panel"><div class="eyebrow">${icon('target')}教材对照</div><h2>按教材题号查</h2><p>先区分章节、例题和习题。翻到原页盖住答案做，卡住了再读提示或操作对应实验。</p>${asRow(link('focus','查题号和范围'+go,'btn light sm')+link('examples',icon('book',16)+'例题速查','btn second sm'),'flexwrap')}</div></section>
  ${rowTitle('','按来源练习',link('bank','看全部'+go,'textbtn'))}<div class="bankgroups">${qgroups.map(([tag,t,d,ic])=>link('bank/'+tag,`<div class="row between"><span>${icon(ic,20)}</span><b>${bankSet(tag).keys.length} 题</b></div><h3>${t}</h3><p>${d}</p>`,'panel lift groupcard')).join('')}</div>
@@ -134,7 +135,7 @@ function paperScore(id,a){
  for(const k of def.keys){const pt=points(def,k);total+=pt;if(!pt)unscored.push(k);else if(!a.answers[k]?.trim())blank.push(k);else if(mark(k,a.answers[k])){score+=pt;ok++}else wrong.push(k)}
  return {score,total,ok,wrong,blank,unscored}
 }
-const freshPaper=()=>({i:0,answers:{},flags:{},started:Date.now(),finished:0});
+const freshPaper=()=>({rev:2,i:0,answers:{},flags:{},started:Date.now(),finished:0});
 let onlyErrors=false;
 function paperPage(id){
  const def=paperDef(id);

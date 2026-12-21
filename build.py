@@ -25,11 +25,11 @@ def require(ok, message):
 def validate(data):
     lessons = {lesson["id"]: lesson for lesson in data["lessons"]}
     bank = data["bank"]
-    require(len(lessons) == len(data["lessons"]) == 38, "38 unique lessons required")
+    require(len(lessons) == len(data["lessons"]) == 40, "40 unique lessons required")
     require(len(data["chapters"]) == 9 and len(data["dates"]) == 15, "Check chapter/day lists")
-    require(len({q["stem"] for q in bank.values()}) == len(bank) == 306, "Duplicate or missing question")
+    require(len({q["stem"] for q in bank.values()}) == len(bank) == 312, "Duplicate or missing question")
     counts = Counter(k[0] for k in bank)
-    require(counts == dict(P=38, C=38, F=38, T=25, S=30, J=40, A=40, B=33, Z=24), "Unexpected question counts")
+    require(counts == dict(P=40, C=40, F=40, T=25, S=30, J=40, A=40, B=33, Z=24), "Unexpected question counts")
     for key, q in bank.items():
         require(re.fullmatch(r"[A-Z]\d{2}", key), key)
         require(q["lesson"] in lessons and q["ch"] in range(1, 10), key)
@@ -45,7 +45,7 @@ def validate(data):
     for lesson in lessons.values():
         keys = [lesson[name] for name in ("question", "predict", "fill")] + lesson["keys"]
         require(all(k in bank and bank[k]["lesson"] == lesson["id"] for k in keys), lesson["id"])
-    require(len(data["models"]) == len({v[0] for v in data["models"]}) == 48, "Check example index")
+    require(len(data["models"]) == len({v[0] for v in data["models"]}) == 47, "Check example index")
     for v in data["models"]:
         require(v[1] in lessons and v[8].split("/")[0] in lessons, v[0])
     for section in ("bridges", "check"):
@@ -54,6 +54,20 @@ def validate(data):
     for i, day in enumerate(data["days"], 1):
         require(sum(s[0] for s in day["steps"]) == 180, f"Day {i} does not sum to 180 minutes")
         require(all(k in bank for k in data["pick"][str(i)]), f"Day {i} questions")
+    require(len(data["scopeNotes"]) == 9 and data["scopeRev"] == "2026-12-21", "Check course boundaries")
+    allowed = ["例 " + str(ch) + "." + str(i)
+               for ch, ids in [(1, range(1, 4)), (2, range(1, 12)), (3, [*range(1, 12), 14, 15, 16]),
+                               (4, range(1, 7)), (5, range(1, 5)), (6, [1]), (8, range(1, 5)), (9, range(1, 4))]
+               for i in ids] + ["图 7.4"]
+    require({m[0] for m in data["models"]} == set(allowed), "Review example scope")
+    for day, keys in data["pick"].items():
+        require(all(bank[k]["day"] == int(day) for k in keys), "Wrong day for a review item")
+    for paper in data["mock"]:
+        require(sum(int(item[0]) for item in paper) == 100, "Practice paper total")
+    require(all(unit["keys"] for unit in lessons.values()), "Lesson with no applied exercise")
+    for k, q in bank.items():
+        unit = lessons[q["lesson"]]
+        require((unit["day"], unit["ch"]) == (q["day"], q["ch"]), "Bad reference " + k)
     first = [k for k in bank if k[0] in "SJ"]
     second = data["mix"]
     require(not set(first).intersection(second), "Exam overlap")
@@ -94,7 +108,7 @@ def main():
         for path in (SITE, OFFLINE):
             path.parent.mkdir(exist_ok=True)
             path.write_bytes(page)
-    print("9 chapters, 38 lessons, 48 examples, 306 exercises")
+    print("9 chapters, 40 lessons, 46 examples + 1 diagram, 312 exercises")
     print("SHA256", hashlib.sha256(page).hexdigest())
 
 
