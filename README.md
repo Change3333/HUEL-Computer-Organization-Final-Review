@@ -1,40 +1,36 @@
 # 河南财经政法大学《计算机组成原理》期末复习
 
-**[在线打开互动课堂](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/)**　·　**[下载离线版 HTML](https://github.com/Change3333/HUEL-Computer-Organization-Final-Review/releases/latest/download/HUEL-CO-Review.html)**　·　[15 天复习计划](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/1)　·　[教材例题速查](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples)
+**[打开互动课堂](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/)**　·　**[下载单文件离线版](https://github.com/Change3333/HUEL-Computer-Organization-Final-Review/releases/latest/download/HUEL-CO-Review.html)**　·　[44 个课堂重点](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide)　·　[15 道点名例题](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples/priority)　·　[期末模拟 A / B](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#exam)
 
-学生自编的非官方复习工具。9 章 40 讲，含 **40 个互动实验、312 道练习和两套 100 分自测卷**。电脑和手机都能用。无需登录，答题记录和笔记保存在当前浏览器。
+学生自编的非官方复习工具。按谭志虎《计算机组成原理（微课版）》第 2 版编排，覆盖 9 章、40 讲。每个课堂重点给出教材位置、通俗解释、分步解法和一道小测。手机和电脑都能用，公开版的记录保存在当前浏览器。
 
 <p>
   <a href="https://change3333.github.io/HUEL-Computer-Organization-Final-Review/"><img src="docs/images/desktop.png" alt="电脑端首页，8 位寄存器将同一串数字分别解释为 243 和负 13" width="75%"></a>
   <a href="https://change3333.github.io/HUEL-Computer-Organization-Final-Review/"><img src="docs/images/mobile.png" alt="手机端首页，下方可切换课程、计划、实验室、练习和学习记录" width="23%"></a>
 </p>
 
-## 复习范围 · 12 月 21 日修订
+## 第一次用，先拿出一张草稿纸
 
-[打开九章范围表](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#focus) 查看每章保留内容、跳过的小节和对应例题。范围按本课程的“不讲内容”整理。选入课堂的知识点用于复习，考试题型、分值和具体考点以任课教师的通知为准。
+1. 从[五大部件](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/1/mark11)开始，画出程序从内存到 CPU 的路径。遇到不熟悉的缩写，打开对应讲次和术语速查。
+2. 打开[例 1.1](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/1/mark13)，先遮住答案。把指令总数设为 100，算出每一类用了多少拍，再求平均 CPI。主频提高一倍而 CPI 不变时，MIPS 怎样变？
+3. 做完小测再展开步骤。做错的题可以在[待回做](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/retry)中重练。如果第 1 章已经掌握，直接看[15 道例题](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples/priority)。
+4. 准备上考场前，按题型做[模拟 A](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#exam/A/part1)和[模拟 B](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#exam/B/part1)。先写过程再交卷，给自己留时间订正。
 
-| 章 | 不讲的正文 | 本轮复习方法 |
+## 12 月 23 日课堂校订
+
+[九章范围表](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#focus)列出不讲的正文、保留的章末题和重点例题。小节、例题、章末习题分别编号。跳过正文 3.4 时仍要看习 3.4，跳过正文 8.3 时仍要做 8.2 里的例 8.3。
+
+| 章 | 不讲的正文 | 这一轮先做 |
 | --- | --- | --- |
-| 1 | 未列出排除项 | 认识部件，做例 1.1～1.3 |
-| 2 | 2.2.4、2.3、2.4.4 | 先学整数编码和浮点数，再看类型转换、奇偶校验和海明码 |
-| 3 | 第 63 页第 4 项、3.3.5、3.4 | 从半加器、全加器练到加减与一位乘法，浮点优先加减 |
-| 4 | 4.2.4 | **4.2 其余部分只看基础概念，不练大题**。4.3～4.6 的存储扩展、交叉、Cache 与虚存另练 |
-| 5 | 5.7、5.8 | 读 5.1～5.6，跟算例 5.1～5.4 |
-| 6 | 6.3.3、6.4、6.5、6.6.3、6.6.4、6.7 | 看 6.1、6.2、6.3.1～6.3.2、6.6.1～6.6.2。先读表 6.3、6.4，再做例 6.1 |
-| 7 | 7.1 以外所有小节 | 只读 7.1，画图 7.4 |
-| 8 | 8.3、8.4 | 只学 8.1～8.2，例 8.1～8.4 都在这两节内 |
-| 9 | 从 9.5.2 开始，含该节 | 做例 9.1～9.3。读完例 9.3 的图解，在 9.5.2 标题前停下 |
-
-正文、例题和章末习题分别编号。例如第 3 章正文 3.4 是定点除法，习 3.4 仍是复习范围内的补码加法。第 63 页第 4 项的教材标题为“先行进位加法器”。
-
-**旧进度**　保留的题目沿用原编号。替换题另编新号。题目已变的基础卷、综合卷和第 4、5、6、9 章自测重新计分。建议在更新前先从“学习记录”导出备份，单独保留旧卷记录。
-
-## 第一次用，先花 20 分钟
-
-1. 打开[首页](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/)。最左边的开关从 1 改成 0 前，先猜一下哪一个十进制读数会变大。再算一遍为什么两个读数都变成 115。
-2. 看[从十进制到一排开关](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#lesson/bits)，把 13 写成 8 位二进制。再在纸上写出 −13 的原码、反码、补码和偏置为 128 的移码，到[四种编码实验](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#lab/codes)核对。
-3. 在[例 2.4](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples/2/m2-4)试试从补码反推真值。点「先看提示」只看第一步，算完再点「核对解法」。想换一道同类题，点「动手验证」改参数。
-4. 已经学过一遍的同学可以先做[九章热身](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#bank/quick)。答错的题会进入[错题本](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#bank/wrong)。自己标记的难题在[再练清单](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples/repeat)。
+| 1 | 无明确排除项 | 认识五大部件和软件分类，按比例和条数分别做例 1.1、1.3 |
+| 2 | 2.2.4、2.3、2.4.4 | 习 2.4 的八个小数、补码截短、单精度分类与校验 |
+| 3 | 第 63 页第 4 项、3.3.5、3.4 | 两个进位与溢出、乘法符号、[例 3.14](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/3/mark35) 的附加位和例 3.15 的阶溢出 |
+| 4 | 4.2.4 | **4.2 其余部分只看概念**。扩展、Cache、页表另练。比较[例 4.3](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/4/mark45)与[习 4.12](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/4/mark49)的编址单位 |
+| 5 | 5.7、5.8 | 例 5.1 和[六行寻址练习](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/5/mark53)，分开写有效地址与操作数 |
+| 6 | 6.3.3、6.4、6.5、6.6.3、6.6.4、6.7 | 看图 6.8，按拍走完[五条指令](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/6/mark62)。另练老师点名的[习 6.2（13）](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/6/mark64) |
+| 7 | 7.1 以外所有小节 | 对照时间并行和空间并行，辨别部件级流水线 |
+| 8 | 8.3、8.4 | 突发传送，例 8.3 的单向与全双工带宽，仲裁和互锁 |
+| 9 | 从 9.5.2 开始，含该节 | 例 9.1 的轮询占用率，例 9.3 的[屏蔽字与嵌套轨迹](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/9/mark92)。读完图 9.14，在 9.5.2 标题前停下 |
 
 ## 哪一步看不懂，就在哪一步停下来
 
@@ -54,26 +50,25 @@
 
 用 **Ctrl + K** 或页面右上角的搜索按钮查概念、例号、习题号和练习编号，例如 `例 3.11`、`习 3.4`、`S13`。编号中的「例」指教材正文例题，「习」指章末习题，两者分开索引。
 
-## 按 15 天安排复习
+## 每日安排与计分
 
-每天约 3 小时，另有 1 小时可选加练。时间表里的题号和实验可以直接点击。
+[15 天计划](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/1)每天 3 小时必做，另有 1 小时选练。只剩一周可直接用[7 天冲刺](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#sprint)，两条路线共用课堂小测记录。
 
-| 天数 | 任务 | 合书时能做到 |
+| 时间 | 当天先做什么 | 合上书时试一试 |
 | --- | --- | --- |
-| [第 1～2 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/1) | 进制、四种编码、浮点数 | 能双向转换整数和单精度机器码 |
-| [第 3～5 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/3) | 整数加减、移位、乘法、浮点加减 | 能判溢出、写乘法表并解释对阶与规格化 |
-| [第 6～7 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/6) | 存储层次、整机性能和指令格式 | 会拆 Cache 地址、计算 CPI 和分配扩展操作码 |
-| [第 8～10 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/8) | 寻址、单总线、微程序基础与流水线 | 画取指和读写过程，辨认控存，从时空图读完成时刻 |
-| [第 11～12 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/11) | 总线与 I/O | 能区分峰值和有效带宽，写出中断服务与返回顺序 |
-| [第 13 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/13) | [基础卷](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#test/mid)与手算 A | 找出编码、运算、存储方法中的薄弱点 |
-| [第 14 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/14) | [综合卷](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#test/mix)与手算 B | 跨九章独立答题，再查错误原因 |
-| [第 15 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/15) | 考前 12 问、错题、例题回做 | 在没有提示的情况下讲清最常错的步骤 |
+| [第 1～3 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/1) | 整机与性能、定点数、浮点分类和校验 | 由指令比例反推 CPI，给出机器码和截短后的真值 |
+| [第 4～6 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/4) | 补码减法、一位乘法和浮点加减 | 用两种方法判断溢出，保留附加位完成规格化和舍入 |
+| [第 7～8 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/7) | 存储、Cache、页表、操作码与寻址 | 画地址字段，区分两种未命中计时条件，填寻址表 |
+| [第 9～10 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/9) | 单总线、微程序基础、并行 | 画出每拍数据流，区分 addi 和 add 的写回寄存器 |
+| [第 11～12 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/11) | 总线、轮询与中断 | 算带宽和 CPU 占用率，按优先级写出屏蔽字并画轨迹 |
+| [第 13～14 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/13) | 每天一套期末模拟 | 建议用 120 分钟作答、60 分钟订正。考试时长以正式通知为准 |
+| [第 15 天](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#plan/15) | 回做错题、默画三张图、考前十二问 | 离开提示，独立改正两套卷里重复丢分的步骤 |
 
-### 题量和计分
+**期末模拟**　每套 30 题，单选 10×2 分、判断 10×2 分、计算 6×5 分、应用 2×5 分、综合 2×10 分。题型和分值依据课堂说明。试题和分步评分均为自编练习。交卷后自动批改客观题，另外 60 分对照步骤自评。可中途离开再续做，也可单独重做其中一卷。
 
-312 道练习包括每讲的预测、随堂选择和手算填空共 120 道，基础卷 70 道，专项练习 73 道，教材考点变式 25 道，其他变式 24 道。综合卷与基础卷的题号互不重复，综合卷、短练和章节自测复用题库内容。两套卷各含 30 道单选、40 道判断，每题分别计 2 分、1 分。
+**其他练习**　44 道课堂小测和两套期末模拟单独计分。原有 312 道练习包括每讲的预测、随堂选择和手算填空共 120 道，基础卷 70 道，专项 73 道，教材考点变式 25 道，其他变式 24 道。基础卷、综合卷各有 70 道客观题，适合加练。[教材例题速查](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples)另列 46 道例题和 1 道读图题。
 
-[教材例题速查](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#examples)另列 46 道例题和 1 道读图题，支持带入题目条件做实验。例题自评、动手挑战、纸笔卷均不计入 312 道练习的统计。学习建议与自测成绩仅供复习，具体考试范围以任课教师通知为准。
+**从 12 月 21 日版升级**　原有讲次、题号、笔记和答题记录保留。15 天的任务顺序和内容变了，按新版计划重新打勾。迁移前可在学习记录里导出一份备份。
 
 ## 离线使用和数据
 
@@ -92,6 +87,7 @@ cd HUEL-Computer-Organization-Final-Review
 python build.py
 python build.py --check
 node tests/mathcheck.cjs
+node tests/review.cjs
 ```
 
 构建生成的 `docs/index.html` 和 `dist/HUEL-CO-Review.html` 内容相同。GitHub Pages 使用 `main` 分支的 `/docs`。请在 [src](src) 内修改课程和界面，详见[贡献说明](CONTRIBUTING.md)。

@@ -14,8 +14,10 @@
 | [src/index.html](src/index.html) 与 [src/styles.css](src/styles.css) | 页面模板、电脑和手机布局、深色主题 |
 | [src/app.js](src/app.js) 与 [src/core.js](src/core.js) | 导航、搜索、进度、备份和本机教材关联 |
 | [src/labs.js](src/labs.js)、[src/modes.js](src/modes.js)、[src/booklab.js](src/booklab.js) | 计算过程、互动实验和教材参数 |
+| [src/review.js](src/review.js) | 课堂重点、寻址表、单总线路径、屏蔽字、模拟答题和分步给分 |
 | [src/quiz.js](src/quiz.js) | 填空归一化、答案反馈和试卷计分 |
 | [src/goals.js](src/goals.js) 与 [src/terms.js](src/terms.js) | 动手挑战与术语解释 |
+| [tests/review.cjs](tests/review.cjs) | 课堂例题、六种中断顺序、模拟交卷、计分和旧记录兼容 |
 | [build.py](build.py) 与 [tests/mathcheck.cjs](tests/mathcheck.cjs) | 数据校验、离线打包、公式和例题回归检查 |
 
 ### 修正练习
@@ -24,6 +26,7 @@
 2. 保持已有题号与讲次 ID 稳定，防止旧进度指向别的题。遇到必须变更含义的情况，评估备份格式和本地存储版本是否需要同步迁移。
 3. 单选题检查每个干扰项。计算题请用另一种方法复核，例如补码位运算后再用真值验算。位宽、符号、单位、取舍方式应写入题干。
 4. 修改题量时同步检查 `build.py`、`src/app.js`、`src/quiz.js`、章节导航、题量说明与 README。只提交自己可以公开的内容。
+5. 修改课堂卡时核对书上页码、图表与例题类别。把小节编号与章末题号分开检查。调整期末模拟时确认 10 道大题的每一步分值相加等于该题总分。改动评分规则或重排题目时先处理旧答卷兼容。
 
 ### 提交前检查
 
@@ -31,6 +34,7 @@
 python build.py
 python build.py --check
 node tests/mathcheck.cjs
+node tests/review.cjs
 git diff --check
 ```
 

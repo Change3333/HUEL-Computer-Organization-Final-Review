@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 SITE = ROOT / "docs" / "index.html"
 OFFLINE = ROOT / "dist" / "HUEL-CO-Review.html"
-JS = ("core", "labs", "modes", "booklab", "goals", "terms", "quiz", "app")
+JS = ("core", "labs", "modes", "booklab", "goals", "terms", "quiz", "review", "app")
 
 
 def read(path):
@@ -54,7 +54,7 @@ def validate(data):
     for i, day in enumerate(data["days"], 1):
         require(sum(s[0] for s in day["steps"]) == 180, f"Day {i} does not sum to 180 minutes")
         require(all(k in bank for k in data["pick"][str(i)]), f"Day {i} questions")
-    require(len(data["scopeNotes"]) == 9 and data["scopeRev"] == "2026-12-21", "Check course boundaries")
+    require(len(data["scopeNotes"]) == 9 and data["scopeRev"] == "2026-12-23", "Check course boundaries")
     allowed = ["例 " + str(ch) + "." + str(i)
                for ch, ids in [(1, range(1, 4)), (2, range(1, 12)), (3, [*range(1, 12), 14, 15, 16]),
                                (4, range(1, 7)), (5, range(1, 5)), (6, [1]), (8, range(1, 5)), (9, range(1, 4))]
@@ -75,6 +75,43 @@ def validate(data):
     for keys in (first, second):
         require(len(set(keys)) == len(keys) == 70, "Check paper length")
         require([bank[k]["kind"] for k in keys] == ["s"] * 30 + ["j"] * 40, "Check paper order")
+
+    cards = data["guide"]
+    ids = {c["code"] for c in cards}
+    require(len(ids) == len(cards) == 44, "Classroom review card count")
+    priorities = set()
+    for c in cards:
+        key = c["code"]
+        require(re.fullmatch(r"[1-9]\d", key) and int(key[0]) == c["ch"], key)
+        require(lessons[c["lesson"]]["ch"] == c["ch"], key)
+        require(re.fullmatch(r"\d+(-\d+)?", c["pg"]) and c["steps"] and c["question"], key)
+        require(len(set(c["opts"])) == 3 and c["ans"] in range(3) and c["reason"], key)
+        if "table" in c:
+            require(len({len(row) for row in c["table"]}) == 1, key)
+        priorities.update("例 " + num for num in c.get("models", []))
+    require(len(priorities) == 15 and priorities <= set(allowed), "Priority examples")
+    require(len(data["sprint"]) == 7, "Sprint length")
+    for keys in ([k for day in data["days"] for k in day["gids"]],
+                 [k for row in data["sprint"] for k in row[2]]):
+        require(len(keys) == len(ids) and set(keys) == ids, "Check daily coverage")
+    require(len(data["reviewSteps"]) == 3 and len(data["cues"]) == 15, "Final review days")
+    for day in data["reviewSteps"]:
+        require(len(day) == 4 and sum(row[0] for row in day) == 180, "Review day minutes")
+    require(set(data["finals"]) == {"A", "B"}, "Check mock exams")
+    seen_stems = set()
+    for tag, paper in data["finals"].items():
+        require(len(paper["obj"]) == 20 and len(paper["free"]) == 10, tag)
+        for j, item in enumerate(paper["obj"]):
+            count = 4 if j < 10 else 2
+            require(len(set(item["opts"])) == count and item["ans"] in range(count), item["stem"])
+            require(item["g"] in ids and item["why"], tag)
+        for j, item in enumerate(paper["free"]):
+            target = 5 if j < 8 else 10
+            require(item["points"] == target == sum(row[0] for row in item["rub"]), tag)
+            require(item["tags"] and set(item["tags"]) <= ids, tag)
+        for item in paper["obj"] + paper["free"]:
+            require(item["stem"] not in seen_stems, item["stem"])
+            seen_stems.add(item["stem"])
 
 
 def render():
@@ -108,7 +145,7 @@ def main():
         for path in (SITE, OFFLINE):
             path.parent.mkdir(exist_ok=True)
             path.write_bytes(page)
-    print("9 chapters, 40 lessons, 46 examples + 1 diagram, 312 exercises")
+    print("9 chapters, 40 lessons, 46 examples + 1 diagram, 312 exercises, 44 cards, 2 full practice exams")
     print("SHA256", hashlib.sha256(page).hexdigest())
 
 

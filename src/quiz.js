@@ -99,11 +99,12 @@ const qgroups=[['text','教材考点变式','习 2.2、3.2、4.2，按题号对�
 const bankStats=ks=>`已答 ${countTried(ks)} / ${ks.filter(k=>B[k].a!=='?').length} · 答对 ${countRight(ks)}`;
 function practice(){
  const wrong=wrongKeys().length;
- return `<div class="shell">${heading('练习与检测','练习中心','随练随看解析，也可整套作答，交卷后再核对。共 312 道，两套自测卷不重题。',link('bank/wrong',icon('again')+'错题回练 · '+wrong,'btn second'))}
- <section class="examgrid"><div class="deep"><div class="eyebrow">${icon('quiz')}整卷训练</div><h2>基础卷与综合卷</h2><p>每套 30 道单选、40 道判断。可以暂时离开，回来接着做。综合卷从现有练习选题。</p><div class="row flexwrap">${testsLink('mid',paperVerb('mid')+'基础卷','btn white') }${testsLink('mix',paperVerb('mix')+'综合卷','btn ghostwhite')}</div></div>
+ return `<div class="shell">${heading('练习与检测','练习中心','随练随看解析，也可整套作答，交卷后再核对。新增 44 道课堂小测、两套期末模拟。原 312 道练习继续保留。',link('bank/wrong',icon('again')+'错题回练 · '+wrong,'btn second'))}
+ ${reviewEntry(true)}${examsPanel()}
+ <section class="examgrid"><div class="deep"><div class="eyebrow">${icon('quiz')}客观题专项</div><h2>基础卷与综合卷</h2><p>每套 30 道单选、40 道判断。可以暂时离开，回来接着做。综合卷从现有练习选题。</p><div class="row flexwrap">${testsLink('mid',paperVerb('mid')+'基础卷','btn white') }${testsLink('mix',paperVerb('mix')+'综合卷','btn ghostwhite')}</div></div>
  <div class="focusbox panel"><div class="eyebrow">${icon('target')}教材对照</div><h2>按教材题号查</h2><p>先区分章节、例题和习题。翻到原页盖住答案做，卡住了再读提示或操作对应实验。</p>${asRow(link('focus','查题号和范围'+go,'btn light sm')+link('examples',icon('book',16)+'例题速查','btn second sm'),'flexwrap')}</div></section>
  ${rowTitle('','按来源练习',link('bank','看全部'+go,'textbtn'))}<div class="bankgroups">${qgroups.map(([tag,t,d,ic])=>link('bank/'+tag,`<div class="row between"><span>${icon(ic,20)}</span><b>${bankSet(tag).keys.length} 题</b></div><h3>${t}</h3><p>${d}</p>`,'panel lift groupcard')).join('')}</div>
- ${rowTitle('','章节自测',link('plan/13','手算 A、B 卷在第 13～14 天'+go,'textbtn'))}
+ ${rowTitle('','章节自测',link('plan/13','附加手算题 · 第 13～14 天'+go,'textbtn'))}
  <div class="panel chaptertests">${CH.map(c=>{
  const n=c.num,id='ch'+n;return `<div class="testrow">${link('chapter/'+n,showIcon(n,17)+esc(c.title),'row') }<div class="row">${link('bank/ch'+n,'本章 '+byCh(n).length+' 题','textbtn') }${testsLink(id,paperVerb(id)+'自测 · '+chapterQuiz(n).length,'btn light sm')}</div></div>`
  }).join('')}</div>${extra('本项目为学生自编的非官方复习工具。基础卷和综合卷均供自测，不能据此推断正式考试题型。','footinfo')}</div>`
