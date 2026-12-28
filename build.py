@@ -1,153 +1,99 @@
-"""Build the website and the self-contained release file using Python's standard library."""
+"""Build a self-contained course reader from the instructor scope and the teaching text."""
+import argparse, hashlib, json, re
 from pathlib import Path
-from collections import Counter
-import argparse
-import hashlib
-import json
-import re
 
-ROOT = Path(__file__).resolve().parent
-SRC = ROOT / "src"
-SITE = ROOT / "docs" / "index.html"
-OFFLINE = ROOT / "dist" / "HUEL-CO-Review.html"
-JS = ("core", "labs", "modes", "booklab", "goals", "terms", "quiz", "review", "app")
+ROOT=Path(__file__).resolve().parent
+SRC=ROOT/'src'
+PRIVATE=False
+FILES=(ROOT/'docs/index.html', ROOT/'dist/HUEL-CO-Review.html')
 
+def read(file):
+    return (SRC/file).read_text('utf-8-sig').replace('\r\n','\n')
 
-def read(path):
-    return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+def check(ok,problem):
+    if not ok: raise ValueError(problem)
 
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
-
-
-def validate(data):
-    lessons = {lesson["id"]: lesson for lesson in data["lessons"]}
-    bank = data["bank"]
-    require(len(lessons) == len(data["lessons"]) == 40, "40 unique lessons required")
-    require(len(data["chapters"]) == 9 and len(data["dates"]) == 15, "Check chapter/day lists")
-    require(len({q["stem"] for q in bank.values()}) == len(bank) == 312, "Duplicate or missing question")
-    counts = Counter(k[0] for k in bank)
-    require(counts == dict(P=40, C=40, F=40, T=25, S=30, J=40, A=40, B=33, Z=24), "Unexpected question counts")
-    for key, q in bank.items():
-        require(re.fullmatch(r"[A-Z]\d{2}", key), key)
-        require(q["lesson"] in lessons and q["ch"] in range(1, 10), key)
-        require(q["day"] in range(1, 13) and q["why"].strip(), key)
-        require(q["kind"] in ("j", "s", "fill"), key)
-        if q["kind"] == "fill":
-            require(str(q["a"]).strip() and q["a"] != "?", key)
-        else:
-            options = q["opts"]
-            choices = ("AB",) if q["kind"] == "j" else ("AB", "ABC", "ABCD")
-            require("".join(options) in choices, key)
-            require(q["a"] in options and len(set(options.values())) == len(options), key)
-    for lesson in lessons.values():
-        keys = [lesson[name] for name in ("question", "predict", "fill")] + lesson["keys"]
-        require(all(k in bank and bank[k]["lesson"] == lesson["id"] for k in keys), lesson["id"])
-    require(len(data["models"]) == len({v[0] for v in data["models"]}) == 47, "Check example index")
-    for v in data["models"]:
-        require(v[1] in lessons and v[8].split("/")[0] in lessons, v[0])
-    for section in ("bridges", "check"):
-        require(all(v[0] in lessons for v in data[section]), section)
-    require(len(data["days"]) == 12, "Schedule length")
-    for i, day in enumerate(data["days"], 1):
-        require(sum(s[0] for s in day["steps"]) == 180, f"Day {i} does not sum to 180 minutes")
-        require(all(k in bank for k in data["pick"][str(i)]), f"Day {i} questions")
-    require(len(data["scopeNotes"]) == 9 and data["scopeRev"] == "2026-12-23", "Check course boundaries")
-    allowed = ["例 " + str(ch) + "." + str(i)
-               for ch, ids in [(1, range(1, 4)), (2, range(1, 12)), (3, [*range(1, 12), 14, 15, 16]),
-                               (4, range(1, 7)), (5, range(1, 5)), (6, [1]), (8, range(1, 5)), (9, range(1, 4))]
-               for i in ids] + ["图 7.4"]
-    require({m[0] for m in data["models"]} == set(allowed), "Review example scope")
-    for day, keys in data["pick"].items():
-        require(all(bank[k]["day"] == int(day) for k in keys), "Wrong day for a review item")
-    for paper in data["mock"]:
-        require(sum(int(item[0]) for item in paper) == 100, "Practice paper total")
-    require(all(unit["keys"] for unit in lessons.values()), "Lesson with no applied exercise")
-    for k, q in bank.items():
-        unit = lessons[q["lesson"]]
-        require((unit["day"], unit["ch"]) == (q["day"], q["ch"]), "Bad reference " + k)
-    first = [k for k in bank if k[0] in "SJ"]
-    second = data["mix"]
-    require(not set(first).intersection(second), "Exam overlap")
-    require({bank[k]["ch"] for k in second} == set(range(1, 10)), "Incomplete chapter coverage")
-    for keys in (first, second):
-        require(len(set(keys)) == len(keys) == 70, "Check paper length")
-        require([bank[k]["kind"] for k in keys] == ["s"] * 30 + ["j"] * 40, "Check paper order")
-
-    cards = data["guide"]
-    ids = {c["code"] for c in cards}
-    require(len(ids) == len(cards) == 44, "Classroom review card count")
-    priorities = set()
-    for c in cards:
-        key = c["code"]
-        require(re.fullmatch(r"[1-9]\d", key) and int(key[0]) == c["ch"], key)
-        require(lessons[c["lesson"]]["ch"] == c["ch"], key)
-        require(re.fullmatch(r"\d+(-\d+)?", c["pg"]) and c["steps"] and c["question"], key)
-        require(len(set(c["opts"])) == 3 and c["ans"] in range(3) and c["reason"], key)
-        if "table" in c:
-            require(len({len(row) for row in c["table"]}) == 1, key)
-        priorities.update("例 " + num for num in c.get("models", []))
-    require(len(priorities) == 15 and priorities <= set(allowed), "Priority examples")
-    require(len(data["sprint"]) == 7, "Sprint length")
-    for keys in ([k for day in data["days"] for k in day["gids"]],
-                 [k for row in data["sprint"] for k in row[2]]):
-        require(len(keys) == len(ids) and set(keys) == ids, "Check daily coverage")
-    require(len(data["reviewSteps"]) == 3 and len(data["cues"]) == 15, "Final review days")
-    for day in data["reviewSteps"]:
-        require(len(day) == 4 and sum(row[0] for row in day) == 180, "Review day minutes")
-    require(set(data["finals"]) == {"A", "B"}, "Check mock exams")
-    seen_stems = set()
-    for tag, paper in data["finals"].items():
-        require(len(paper["obj"]) == 20 and len(paper["free"]) == 10, tag)
-        for j, item in enumerate(paper["obj"]):
-            count = 4 if j < 10 else 2
-            require(len(set(item["opts"])) == count and item["ans"] in range(count), item["stem"])
-            require(item["g"] in ids and item["why"], tag)
-        for j, item in enumerate(paper["free"]):
-            target = 5 if j < 8 else 10
-            require(item["points"] == target == sum(row[0] for row in item["rub"]), tag)
-            require(item["tags"] and set(item["tags"]) <= ids, tag)
-        for item in paper["obj"] + paper["free"]:
-            require(item["stem"] not in seen_stems, item["stem"])
-            seen_stems.add(item["stem"])
-
+def material():
+    source=json.loads(read('data.json'))
+    lessons=json.loads(read('lessons.json'))
+    bycode={r['code']:r for r in lessons}
+    guide=source['guide']
+    check(len(guide)==len(bycode)==len(lessons)==44,'Lesson count')
+    check(len({x for g in guide for x in g.get('models',[])})==15,'Book examples')
+    check([g['code'] for g in guide]==list(bycode),'Stable lesson identities')
+    for g in guide:
+        code=g['code']
+        l=bycode[code]
+        check(g['ch']==int(code[0]) and len(l['parts'])>=2 and len(l['reason'])>24 and l['target']>=17,code)
+        check(g['ans'] in range(3) and len(set(g['opts']))==3,code)
+        ex=l['ex']
+        check(len(ex['reason'])>20 and (('value' in ex and ex['value']) or len(set(ex['opts']))==3 and ex['ans'] in range(3)),code)
+        check(not (set(g)&set(l)-{'code','title','reason','lead'}),f'Unexpected collision {code}')
+        g.update(l)
+        for k in ['where','leadOld','pg']:g.pop(k,None)
+        g['where']=l['src']
+        if code in ('41','64','71'):g['steps']=g['steps'][:-1]
+        if code=='83':g['steps'][-1]=g['steps'][-1].split('。例 8.3')[0]+'。'
+        if code=='93':g['steps'][-1]=g['steps'][-1].split('。看完')[0]+'。'
+        if code=='11':g['question']='电脑算出了 8。ALU 完成加法后，哪些部件还要继续工作？'
+        if code=='11':g['steps']=['寄存器先保存运算结果，暂时不必送到外部设备。','控制器继续安排结果的写回和送出。输出设备将结果呈现给使用者。','这说明 ALU 只是运算器中负责计算的一部分。控制器负责协调，不能代替 ALU 做运算。']
+        if code=='33':g['steps'][2]=g['steps'][2].split('图 3.11')[0]
+        if code=='53':g['steps'][2]='变址间址先查 M[2100] 得 EA＝200，再查 M[200] 得操作数 500。'
+        if code=='64':g['steps'][1]='2⁷＝128＜130≤256＝2⁸，下址字段至少需要 8 位。'
+        if code=='91':g['question']='CPU 主频 200 MHz，轮询一次 400 拍。鼠标每秒查 50 次，每次另花 13 拍。硬盘速率 20 MB/s，每扇区 512 B，启动 90 拍，扇区传输 1555 拍。求两种设备的占用率。若改为逐字节，每个字节启动及轮询后另用 15 拍，能达到此速率吗？'
+        if code=='63':g['question']='addi 和 add 共同取指 4 拍。执行周期 T1～T3 各做什么？'
+    # Keep old identifiers and grading information so saved work still opens.
+    def project(items,names):
+        return [{k:v for k,v in x.items() if k in names} for x in items]
+    data={k:source[k] for k in ['guide','finals','mix']}
+    data['lessons']=project(source['lessons'],('id','ch','title','question','fill'))
+    data['chapters']=project(source['chapters'],('num','title','short'))
+    data['models']=[[row[0]] for row in source['models']]
+    data['bank']={k:{name:v for name,v in q.items() if name in ('opts','a','kind','lesson','exact','suffix','label','ch')} for k,q in source['bank'].items()}
+    if not PRIVATE:
+        # Preserve grading keys for old backups without shipping retired choice labels.
+        for q in data['bank'].values():
+            q.pop('label',None)
+            if 'opts' in q:
+                q['opts']=dict.fromkeys(q['opts'],1)
+    data['books']=json.loads(read('editions.json'))
+    data['private']=PRIVATE
+    text=json.dumps(data['guide'],ensure_ascii=False)
+    check(not any(w in text for w in ('先猜','猜一个','整节跳过','冲刺','第几天','不考','15 天','9.5.2','3.3.5','4.2.4','6.6.4','硬布线','汉字编码')),'Check chapter scope')
+    return data
 
 def render():
-    data = json.loads(read(SRC / "data.json"))
-    validate(data)
-    template = read(SRC / "index.html")
-    scripts = "\n".join(read(SRC / f"{name}.js") for name in JS)
-    license_text = read(ROOT / "LICENSE")
-    require("</script" not in (scripts + license_text).lower(), "Unexpected closing tag")
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-    for name, value in (("STYLE", read(SRC / "styles.css")), ("LICENSE", license_text),
-                        ("CODE", scripts), ("DATA", payload)):
-        token = "/*" + name + "*/"
-        require(template.count(token) == 1, "Missing or duplicate " + token)
-        template = template.replace(token, value)
-    require(not re.search(r"""<(script|link|img|iframe)\b[^>]*?(src|href)\s*=\s*['"]https?://""", template, re.I),
-            "Offline release must not depend on external resources")
-    require(not re.search(r"file:/{2,}|[A-Za-z]:[/\\](Users|download)", template, re.I),
-            "Remove local paths before publishing")
-    return template.encode("utf-8")
+    data=material()
+    scripts=['core','records','scenes','reader']
+    styles=['reader']
+    if PRIVATE:
+        scripts[1:1]=['sync-crypto','sync-model','sync','sync-ui','archive']
+        styles+=['sync','archive']
+    code='\n;\n'.join(read(n+'.js') for n in scripts)
+    if PRIVATE:
+        qr=ROOT/'node_modules/qrcode-generator/dist/qrcode.js'
+        check(qr.is_file(),'Run npm ci for the local QR encoder')
+        code=qr.read_text('utf-8-sig').replace('\r\n','\n')+'\n;\n'+code
+    check('</script' not in code.lower(),'Inline script end tag')
+    css='\n'.join(read(n+'.css') for n in styles)
+    payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+    html=read('index.html')
+    for key,content in [('STYLE',css),('DATA',payload),('CODE',code),('LICENSE',(ROOT/'LICENSE').read_text('utf-8-sig').replace('\r\n','\n'))]:
+        key='/*'+key+'*/'
+        check(html.count(key)==1,key)
+        html=html.replace(key,content)
+    check(not re.search(r"""<(script|link|img|iframe)\b[^>]*?(src|href)\s*=\s*['"]https?://""",html,re.I),'Unexpected network dependency')
+    check(not re.search(r'file:/{2,}|[A-Za-z]:[/\\](Users|download)',html,re.I),'No local paths')
+    return html.encode('utf-8')
 
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if docs/index.html is out of date")
-    args = parser.parse_args()
-    page = render()
-    if args.check:
-        require(SITE.is_file() and SITE.read_bytes() == page, "Run python build.py to update docs/index.html")
-    else:
-        for path in (SITE, OFFLINE):
-            path.parent.mkdir(exist_ok=True)
-            path.write_bytes(page)
-    print("9 chapters, 40 lessons, 46 examples + 1 diagram, 312 exercises, 44 cards, 2 full practice exams")
-    print("SHA256", hashlib.sha256(page).hexdigest())
-
-
-if __name__ == "__main__":
-    main()
+if __name__=='__main__':
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--check',action='store_true')
+    args=ap.parse_args()
+    result=render()
+    for file in FILES:
+        if args.check:check(file.read_bytes()==result,'Rebuild first')
+        else:
+            file.parent.mkdir(exist_ok=True)
+            file.write_bytes(result)
+    print('9 chapters, 44 guided lessons, 15 examples, 88 questions',len(result),hashlib.sha256(result).hexdigest()[:12])

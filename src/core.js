@@ -37,27 +37,23 @@ const bin=(v,n=8)=>mod(Math.trunc(v),2**n).toString(2).padStart(n,'0'),hex=(v,n=
 const space4=x=>x.replace(/(.{4})(?=.)/g,'$1 '),limit=(n,a,b)=>Math.max(a,Math.min(b,n)),arr=n=>Array.from({length:n},(_,j)=>j);
 const ci=['book','cpu','bits','bin','chip','code','cpu','steps','bus','io'];
 const tones=['#3156dd','#3763d8','#315acb','#7852c0','#008373','#bd572e','#2756aa','#4e62bd','#0c7786','#a94b7a'];
-const units=ch=>ALL.filter(x=>x.ch===+ch), forDay=day=>ALL.filter(x=>x.day===+day);
+const units=ch=>ALL.filter(x=>x.ch===+ch);
 const link=(p,words,cl='',rest='')=>`<a class="${cl}" href="#${p}" ${rest}>${words}</a>`;
 const act=(a,words,cl='',rest='')=>`<button type="button" class="${cl}" data-act="${esc(a)}" ${rest}>${words}</button>`;
 const icoBtn=(a,i,label,cl='')=>act(a,icon(i),'icob '+cl,`aria-label="${esc(label)}" title="${esc(label)}"`);
 const progress=(n,d)=>`<span class="meter" role="progressbar" aria-label="进度" aria-valuemin="0" aria-valuemax="${d||1}" aria-valuenow="${n}"><i style="width:${d?Math.min(100,100*n/d):0}%"></i></span>`;
 const rowTitle=(tag,title,extra='')=>`<div class="rowtitle"><div>${tag?`<div class="eyebrow">${tag}</div>`:''}<h2>${title}</h2></div>${extra}</div>`;
-const key='huel-computer-organization-public-v1';
-const initial=()=>({version:1,edition:"HUEL-CO-1",done:{},visited:{},saved:{},notes:{},latest:{},choices:{},attempts:{},labs:{},last:'',view:'day',theme:'light',big:false});
-let st=initial(),okSave=true;
+const key=D.private?'huel-computer-organization-solo-v1':'huel-computer-organization-public-v1';
+const initial=()=>({version:1,edition:"HUEL-CO-1",done:{},visited:{},saved:{},notes:{},latest:{},choices:{},attempts:{},labs:{},last:'',view:'reader',theme:'light',big:false});
+let st=initial(),okSave=true,syncApp=null;
 try{const value=JSON.parse(localStorage.getItem(key)||'null');if(value&&value.version===1)st=Object.assign(st,value)}catch(e){okSave=false}
 let bookOffset=13, bookUrl="", newBook=false, searchPref='', popTimer=0, current=[], viewQuiz=null;
 function save(){
- try{localStorage.setItem(key,JSON.stringify(st));okSave=true}catch(e){okSave=false}
- $('#savefail').hidden=okSave;$('#savefail').textContent=okSave?'':'浏览器暂不能保存进度。离开前请在“学习记录”里导出备份。'
+ try{if(!syncApp?.persist())localStorage.setItem(key,JSON.stringify(st));okSave=true}catch(e){okSave=false}
+ $('#savefail').hidden=okSave;$('#savefail').textContent=okSave?'':'浏览器暂不能保存进度。离开前请在“练习记录”里导出备份。'
 }
 function toast(text){const box=$('#toast');box.textContent=text;box.classList.add('on');clearTimeout(popTimer);popTimer=setTimeout(()=>box.classList.remove('on'),2600)}
 function focusAt(el){if(el){el.scrollIntoView({block:'start',behavior:'instant'});el.focus?.({preventScroll:true})}}
-const docLink=(p,short=false)=>{
- const pg=String(p).split('-').map(Number),num=pg.map(v=>v+bookOffset),text=icon('book',15)+(short?'书':'教材')+' '+pg.join('～')+' 页';
- return bookUrl?'<a class="booklink" data-pg="'+esc(p)+'" rel="noopener" href="'+esc(bookUrl)+'#page='+num[0]+'" target="_blank" title="已关联的本机教材">'+text+' · PDF '+num.join('～')+icon('ext',13)+'</a>':act('book',text+' · 关联 PDF','booklink','data-pg="'+esc(p)+'" title="选择自己本机的教材文件"');
-};
 const sourceLabel=k=>({J:'基础卷判断 ',S:'基础卷单选 ',A:'专项 A',B:'专项 B',Z:'自编 Z'})[k[0]]?({J:'基础卷判断 ',S:'基础卷单选 ',A:'专项 A',B:'专项 B',Z:'自编 Z'})[k[0]]+k.slice(1):B[k].label;
 const ansText=(k,v)=>!v?'未答':v==='?'?'待核':B[k].kind==='j'?B[k].opts[v]:v;
 const allKeys=Object.keys(B),problemKeys=allKeys.filter(k=>!k.startsWith('P')),wrongKeys=()=>allKeys.filter(k=>st.latest[k]?.ok===false),learned=()=>ALL.filter(l=>!!st.done[l.id]).length;
