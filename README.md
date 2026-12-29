@@ -2,7 +2,7 @@
 
 **[打开第一章](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/1/mark11)**　·　[进入课堂](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/)　·　[下载单文件离线版](https://github.com/Change3333/HUEL-Computer-Organization-Final-Review/releases/latest/download/HUEL-CO-Review.html)
 
-按谭志虎《计算机组成原理（微课版）》第 2 版的章节顺序，整理课堂划出的 **9 章、44 个重点**。每一节从概念和身边的例子讲起，配有能逐步播放的图解、例题过程和两道随堂练习。手机点左上角「目录」切换章节。
+按谭志虎《计算机组成原理（微课版）》第 2 版的章节顺序，整理课堂划出的 **9 章、44 个重点**。每节先讲概念，再用可操作的图解和逐步计算把一个完整问题做完，最后有两道计分练习和四道带解析的自测题。手机点左上角「目录」切换章节。
 
 [![从键盘输入 3 和 5，逐步观察控制器、运算器和存储器的分工。](docs/images/desktop.png)](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/1/mark11)
 
@@ -24,11 +24,12 @@
 
 <img align="right" src="docs/images/mobile.png" width="240" alt="例 3.14 的对阶和尾数相加过程">
 
-- **初次接触**　先读开头的概念和通俗解释。点播放，或点某一行步骤。图形、公式和下方说明会一起变化。左右方向键也能切换，空格播放或暂停。
+- **初次接触**　先读开头的概念和通俗解释。切换一组条件看看结果怎么变，再读「知识点详解」。在分步演示中点播放，或点某一行步骤。图形、公式和下方说明会一起变化。左右方向键也能切换，空格播放或暂停。
 - **跟算例题**　在[例 3.14](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/3/mark35)看负尾数怎样右移，括号里的附加位怎样回到保留区。在[例 4.3](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/4/mark46)切换未命中总时间和额外代价，看两个公式为什么不同。
-- **找教材**　按 `Ctrl K` 或 `⌘ K` 搜索概念、章节、例题号、正文或 PDF 页码，例如「第三章」「例 4.3」「教材 134 页」。课堂中包含 15 道重点例题，另有习题、图表和课堂补例。
+- **找教材**　按 `Ctrl K` 或 `⌘ K` 搜索概念、章节、例题号、正文或 PDF 页码，例如「第三章」「例 4.3」「教材 134 页」。除 15 道重点例题，还按页码补充了例 3.10、3.11 和 4.4 的计算，另有习题、图表和课堂补例。
 - **手边有书**　页码按书内正文标注，本版 PDF 页序比正文多 13。可选择匹配的 PDF 在浏览器本地核对并跳页。刷新或关闭后需要重新选择。使用不同排版的书可按小节和例题号查找。
-- **配套练习**　共 88 道。可以直接看解法，查看解法不记为作答。答错后能重做。两题都答对会自动标记已学，也可以自己调整。
+- **配套练习**　共 88 道计分题，另有 176 道可展开的自测题。可以直接看解法，查看解法不记为作答。答错后能重做。两道计分题都答对会自动标记已学，也可以自己调整。自测题随时展开，不计分。
+- **学到最后一章**　在[例 9.1](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/9/mark91)比较按扇区与按字节的轮询开销。在[例 9.3](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#guide/9/mark93)切换屏蔽表和请求到达次序，跟着时间轴看暂停与恢复。
 - **继续上次进度**　用「练习记录」找错题、笔记和标记回做的内容，也能进入[模拟 A、B 卷](https://change3333.github.io/HUEL-Computer-Organization-Final-Review/#exam)。每套卷的客观题自动评分，计算、应用和综合题按解题过程自评。
 
 <br clear="right">
@@ -47,7 +48,10 @@
 python build.py
 python build.py --check
 node tests/chapters.cjs
+node tests/calculations.cjs
 ```
+
+安装 Playwright 和 Chromium 后，还可以用 `node tests/tutorial.cjs` 逐节验证讲解、页码和自测题。`node tests/reader.cjs` 检查计分和刷新恢复，`node tests/hardware.cjs` 检查第一节的部件交互。
 
 `docs/index.html` 和 `dist/HUEL-CO-Review.html` 是相同的单文件。GitHub Pages 从 `main` 分支的 `/docs` 发布。内容、演示和浏览器测试见[贡献说明](CONTRIBUTING.md)。
 

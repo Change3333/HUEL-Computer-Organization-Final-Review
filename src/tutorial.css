@@ -1,0 +1,115 @@
+:root{--lesson-edge:var(--line)}
+.d-overview{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:clamp(16px,2vw,27px);align-items:center;margin-top:20px}
+.d-panel,.d-side,.d-cases,.d-case{min-width:0}
+.d-panel{padding:17px 18px;background:var(--surface);border:1px solid var(--line);border-radius:13px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.d-panel figcaption{color:var(--ink);font-size:1.04em;font-weight:650;line-height:1.6;margin-bottom:10px}
+.d-changes,.d-short,.d-heading,.d-check b,.d-book,.d-path{display:flex;align-items:center}
+.d-changes{gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.d-changes button{font-size:14px;font-weight:500;border:1px solid var(--line);border-radius:18px;min-height:35px;padding:5px 12px;color:var(--text);overflow-wrap:anywhere}
+.d-changes button:hover{border-color:var(--ac)}
+.d-changes button[aria-pressed=true]{color:var(--accent2);border-color:var(--acline);background:var(--subtle)}
+.d-cases{display:grid;grid-template-columns:minmax(0,1fr)}
+.d-case{grid-area:1/1}
+.d-case[aria-hidden=true]{visibility:hidden;pointer-events:none}
+.d-case p,.d-side p{font-size:.94em;line-height:1.82}
+.d-case p{margin-top:12px}
+.d-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.d-fields>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;min-width:0;padding:12px 6px;border-radius:9px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;background:var(--soft);color:var(--ink)}
+.d-fields small{font-size:13px;color:var(--muted)}
+.d-fields b{font-size:1em;font-weight:650}
+.d-fields>div:last-child{color:var(--accent2);background:var(--tint)}.d-fields>div:last-child small{color:var(--accent2)}
+.d-side h2{font-size:1.02em;margin-bottom:5px}.d-focus{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.d-focus h2{color:var(--accent2)}
+.d-short{gap:2px 0;flex-wrap:wrap;margin:12px 0 0}
+.d-short button{display:flex;align-items:center;color:var(--ac);font-size:14px;min-height:38px}
+.d-short button:hover,.d-book:hover{text-decoration:underline;text-underline-offset:4px;color:var(--accent2)}
+.d-short button:not(:last-child)::after{content:"";height:14px;width:1px;background:var(--line);margin:0 16px}
+.lesson>.d-reason{border:0;margin:0;padding:0}
+.d-reason .d-part,.d-visual{margin:21px 0 0;padding-top:21px;border-top:1px solid var(--line)}
+.d-reason .d-part:first-child{margin-top:14px}
+.d-heading{justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin:0 0 10px}
+.d-heading h3{font-size:1.19em;margin:0;line-height:1.52}
+.d-heading h3 span{font-family:var(--mono);font-size:.88em;font-weight:550;color:var(--ac);margin-right:11px}
+.d-heading [data-dbook]{flex:none}
+.d-book{font-size:13px;color:var(--muted);gap:5px;min-height:28px}
+.d-part p,.d-solve p,.d-play,.d-stem,.d-check p{line-height:1.9;max-width:56em;text-wrap:pretty}
+.d-part p+p,.d-solve p+p{margin-top:10px}
+.d-figure{margin:17px 0;min-width:0}
+.d-figure figcaption{font-size:.97em;color:var(--ink);font-weight:650;line-height:1.55;margin-bottom:8px}
+.d-gridwrap{border-radius:10px;border:1px solid var(--line);overflow:auto;background:var(--surface)}
+.d-grid{border-collapse:collapse;font-size:.94em;line-height:1.65;text-align:left;width:100%;font-variant-numeric:tabular-nums}
+.d-grid th,.d-grid td{padding:10px 13px;vertical-align:middle}
+.d-grid th{color:var(--ink);font-weight:600}
+.d-grid tbody th{font-weight:550;color:var(--text)}
+.d-grid tr:not(:last-child)>*,.d-grid thead tr>*{border-bottom:1px solid var(--line)}
+.d-grid thead th{background:var(--soft)}
+.d-grid tbody tr:hover{background:var(--subtle)}
+.d-grid tbody td:last-child{color:var(--accent2)}
+.d-math,.d-tip{font-size:.98em;line-height:1.86;padding:12px 17px;margin:13px 0;background:var(--subtle);border-left:3px solid var(--ac);border-radius:0 10px 10px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.d-math{font-weight:560;color:var(--accent2)}
+.d-math>div+div{margin-top:3px}
+.d-tip{background:var(--soft);border-color:var(--line);font-size:.94em}
+.d-path{margin:13px 0;gap:8px;flex-wrap:wrap}.d-path b{font-weight:600;color:var(--accent2);background:var(--subtle);font-size:.95em;padding:6px 12px;border:1px solid var(--acline);border-radius:9px;overflow-wrap:anywhere}
+.d-path svg{color:var(--muted)}
+.d-play{font-size:.96em;margin-bottom:15px}
+.d-visual .hrow{margin-bottom:7px}
+.d-example .d-heading h2{font-size:1.25em}
+.d-stem{font-weight:570;color:var(--ink);margin-bottom:14px}
+.d-example .d-solve{list-style:none;padding:0 0 0 13px;margin:17px 0 19px}
+.d-example .d-solve li{position:relative;margin:0;border-left:1px solid var(--acline);padding:0 0 20px 25px;min-width:0}
+.d-example .d-solve li:last-child{padding-bottom:0;border-color:transparent}
+.d-idx{position:absolute;left:-14px;top:0;display:grid;place-items:center;font:600 14px/1.2 var(--mono);width:27px;height:27px;border-radius:50%;color:var(--accent2);background:var(--tint)}
+.d-solve h3{font-size:1.03em;margin:0 0 6px;line-height:1.58}
+.d-solve .d-math{margin:10px 0}
+.d-solve .d-figure{margin:12px 0}
+.d-solve li>*:last-child{margin-bottom:0}
+.d-check{margin:14px 0;border-radius:11px;background:var(--mint);padding:13px 18px;font-size:.95em}
+.d-check b{gap:7px;font-weight:650;color:var(--teal);margin-bottom:3px}
+.d-review{margin-top:22px}
+.d-reason:focus,.d-example:focus,.d-visual:focus{outline:none}
+@media(max-width:1160px){.d-panel{padding:15px 14px}.d-changes button{font-size:13px;padding:6px 10px}.d-fields small{font-size:12px}.d-fields b{font-size:.94em}.d-grid td,.d-grid th{padding:9px 10px}}
+@media(max-width:1020px){
+ .d-overview{grid-template-columns:minmax(0,1fr);gap:15px}
+ .d-side{display:grid;grid-template-columns:1fr 1fr;gap:19px}
+ .d-focus{margin-top:0;padding:0;border:0}
+ .d-visual .sim{display:flex;flex-direction:column}
+ .d-visual .stage-grid{display:contents}
+ .d-visual .trace{order:4;margin-top:10px;align-self:stretch}
+}
+@media(min-width:981px) and (max-width:1020px){.d-visual #steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.d-visual .trace-title{display:none}}
+@media(max-width:650px),(min-width:811px) and (max-width:890px){
+ .d-side{display:block}
+ .d-focus{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+ .d-overview{margin-top:13px;gap:14px}
+ .d-panel{padding:13px 12px;border-radius:11px}
+ .d-panel figcaption{font-size:1em}
+ .d-changes{gap:6px;margin-bottom:11px}.d-changes button{min-height:36px}
+ .d-fields{gap:5px}.d-fields>div{padding:10px 4px;gap:3px}
+ .d-fields b{font-size:.92em}.d-fields small{font-size:12px}
+ .d-side p,.d-case p{font-size:.95em}
+ .d-side h2{font-size:1em}
+ .d-short{margin-top:8px}.d-short button{font-size:13px;min-height:39px}
+ .d-short button:not(:last-child)::after{margin:0 11px}
+ .d-reason .d-part,.d-visual{padding-top:19px;margin-top:19px}
+ .d-heading h3,.d-example .d-heading h2{font-size:1.11em}
+ .d-heading h3 span{margin-right:7px}
+ .d-heading{margin-bottom:7px}
+ .d-book{font-size:12px;min-height:24px}
+ .d-grid{font-size:13.5px;line-height:1.55}
+ .d-grid td,.d-grid th{padding:8px 6px;overflow-wrap:anywhere}
+ .d-figure{margin:14px 0}.d-figure figcaption{font-size:.92em}
+ .d-grid.d-cols5,.d-grid.d-cols6,.d-grid.d-cols7{font-size:12.5px}
+ .d-grid.d-cols6,.d-grid.d-cols7{min-width:366px}
+ .d-path{gap:4px}.d-path b{font-size:.86em;padding:5px 7px}.d-path svg{width:13px}
+ .d-math,.d-tip{font-size:.95em;line-height:1.77;padding:10px 12px}
+ .d-example .d-solve{padding-left:10px}
+ .d-example .d-solve li{padding-left:18px}
+ .d-idx{width:23px;height:23px;font-size:13px;left:-12px;top:1px}
+ .d-check{padding:11px 13px}.d-solve h3{font-size:1em}
+ .d-visual .narration{font-size:.93em}
+}
+@media(max-width:370px){.d-short button:not(:last-child)::after{margin:0 7px}.d-grid td,.d-grid th{padding:7px 4px}.d-review .d-short button{font-size:12px}.d-fields b{font-size:13px}.d-fields small{font-size:11.5px}}
+@media print{.d-short,.d-book,.d-changes{display:none}.d-overview{display:block}.d-side{margin-top:10px}.d-reason .d-part{break-inside:auto}.d-math,.d-figure,.d-check,.d-panel,.d-solve li{break-inside:avoid}}
+
+.d-visual .d-trace{width:min(100%,500px);height:auto;display:block;align-self:center;color:var(--accent2);margin:0 auto}.d-trace text{fill:currentColor;font-size:17px;font-weight:600}.d-trace path{fill:none}
+
+.d-pages{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.d-heading .d-book:hover{color:var(--ac)}.d-part sup,.d-solve sup,.d-math sup{line-height:0}

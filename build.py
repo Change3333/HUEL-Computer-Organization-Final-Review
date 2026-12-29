@@ -32,17 +32,14 @@ def material():
         g.update(l)
         for k in ['where','leadOld','pg']:g.pop(k,None)
         g['where']=l['src']
-        if code in ('41','64','71'):g['steps']=g['steps'][:-1]
-        if code=='83':g['steps'][-1]=g['steps'][-1].split('。例 8.3')[0]+'。'
-        if code=='93':g['steps'][-1]=g['steps'][-1].split('。看完')[0]+'。'
-        if code=='11':
-            example=g.pop('walkthrough')
-            g['question'],g['steps']=example['prompt'],example['lines']
-        if code=='33':g['steps'][2]=g['steps'][2].split('图 3.11')[0]
-        if code=='53':g['steps'][2]='变址间址先查 M[2100] 得 EA＝200，再查 M[200] 得操作数 500。'
-        if code=='64':g['steps'][1]='2⁷＝128＜130≤256＝2⁸，下址字段至少需要 8 位。'
-        if code=='91':g['question']='CPU 主频 200 MHz，轮询一次 400 拍。鼠标每秒查 50 次，每次另花 13 拍。硬盘速率 20 MB/s，每扇区 512 B，启动 90 拍，扇区传输 1555 拍。求两种设备的占用率。若改为逐字节，每个字节启动及轮询后另用 15 拍，能达到此速率吗？'
-        if code=='63':g['question']='addi 和 add 共同取指 4 拍。执行周期 T1～T3 各做什么？'
+        example=g.pop('walkthrough')
+        g['question'],g['steps']=example['prompt'],example['lines']
+        check(len(g['review'])==4 and g['question'],code)
+        if code!='11':
+            check(len(g['steps'])>=4 and len(g['compare'])>=4 and g['play'] and g['aim'],code)
+            check(all(len(row)==5 for row in g['compare'][1:]),code)
+            check(all(len(row)>=2 for row in g['steps']),code)
+            check(all(4<=int(row[1])<=336 for row in g['parts']),code)
     # Keep old identifiers and grading information so saved work still opens.
     def project(items,names):
         return [{k:v for k,v in x.items() if k in names} for x in items]
@@ -65,8 +62,8 @@ def material():
 
 def render():
     data=material()
-    scripts=['core','records','scenes','hardware','reader']
-    styles=['reader','hardware']
+    scripts=['core','records','scenes','hardware','tutorial','reader']
+    styles=['reader','hardware','tutorial']
     if PRIVATE:
         scripts[1:1]=['sync-crypto','sync-model','sync','sync-ui','archive']
         styles+=['sync','archive']

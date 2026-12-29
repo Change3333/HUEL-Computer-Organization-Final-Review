@@ -37,7 +37,7 @@ const run=async()=>{
     note(!weeks.test(main.innerText),'unexpected labels '+main.innerText.match(weeks))
     note(document.querySelectorAll('.reason h3').length>=2,'explanation')
     note(document.querySelectorAll('.worked .solution li').length>1,'example')
-    note([...document.querySelectorAll('.lesson > section')].map(el=>el.id).join()===(code==='11'?'explain,visual,example,practice':'visual,explain,example,practice'),'order')
+    note([...document.querySelectorAll('.lesson > section')].map(el=>el.id).join()==='explain,visual,example,practice','order')
     const count=scene.model.steps.length
     note(count>=2,'empty scene'); note(code==='24'||!main.innerText.includes('NaN'),'not a number')
     const heights=[]
