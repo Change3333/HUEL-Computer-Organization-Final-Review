@@ -25,35 +25,52 @@ function createScene(code,config={}){
  const addSteps=(data,view)=>data.forEach(([title,calc,note],i)=>lab(title,calc,note,view(i)));
  switch(code){
  case '11':{
-  const variant=choose('mode','计算',['3 ＋ 5','9 − 4','6 ＋ 7']),[a,op,b,c]=[[3,'＋',5,8],[9,'−',4,5],[6,'＋',7,13]][variant];
-  const expr=`${a} ${op} ${b}`,action=op==='＋'?'加法':'减法';
-  const graph=i=>{
-   const box=(x,y,w,h,n,t,big,idx)=>`<g class="${i===idx?'glow':idx<i?'spent':''}">
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>
-    <text x="${x+w/2}" y="${y+26}" class="dg-title">${n}</text>
-    <text x="${x+w/2}" y="${y+51}" class="${big?'dg-value':'dg-sub'}">${t}</text></g>`;
-   const path=(d,idx,dashed=false)=>`<path d="${d}" class="wire ${idx===i?'on':''}" ${dashed?'stroke-dasharray="5 4"':''} marker-end="url(#e${idx===i?1:0})"/>`;
-   return `<svg viewBox="0 0 520 268" class="cpu-map" role="img" aria-label="输入设备和输出设备通过存储器交换数据。CPU 内有控制器和运算器，当前高亮第 ${i+1} 步。">
-   <defs>${[0,1].map(k=>`<marker id="e${k}" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" style="fill:var(--${k?'ac':'arrow'})"/></marker>`).join('')}</defs>
-   <rect class="cpuoutline" x="80" y="5" width="360" height="124" rx="16"/><text x="260" y="27" class="dg-tiny">CPU · 中央处理器</text>
-   ${box(96,39,146,73,'控制器',i>=2?'发出'+action+'信号':'取指、译码',false,2)}
-   ${box(278,39,146,73,'运算器',i>=3?expr+' ＝ '+c:'ALU ＋ 寄存器',i>=3,3)}
-   ${box(5,180,113,78,'输入设备',expr,true,0)}
-   ${box(176,171,168,96,'存储器',i>=3?'结果　'+c:i>0?a+'、'+b+' 和指令':'存指令和数据',false,1)}
-   <text class="dg-tiny" x="260" y="249">主存</text>
-   ${box(402,180,113,78,'输出设备',i>=4?c:'等待结果',i>=4,4)}
-   ${path('M119 217H173',i===0?0:1)}${path('M214 170V115',2)}${path('M243 75H275',2,true)}
-   ${path('M300 170V115',3)}${path('M333 114V168',3)}
-   ${path('M345 217H399',4)}
-   </svg>`
-  };
-  addSteps([
-   ['输入数据',expr,`按下按键，输入设备把 ${a} 和 ${b} 转成机器能接收的信号。用计算器的一次运算来看分工。`],
-   ['保存数据与指令',`${a}、${b} 和${action}指令`,'主存里既可以放待处理的两个数，也可以放告诉 CPU 要做什么的指令。'],
-   ['取出并解释指令','控制器 → 控制信号','控制器识别要做'+action+'，再安排读数和运算。图中虚线表示控制信号。'],
-   ['执行'+action,expr+' ＝ '+c,`两个数先暂存在寄存器里，ALU 计算得到 ${c}，寄存器接收结果。这里把结果写回和运算合在一步表示。`],
-   ['输出结果','屏幕显示 '+c,'控制器安排输出。显示器呈现结果，完成一次输入、处理、输出。图按功能简化，箭头不等于实际接线。']
-  ],graph);break
+  // A small teaching machine. The first add is expanded; the other instructions are grouped.
+  const variation=choose('mode','算式',['3＋5＋2','3＋5－2','3＋9＋2'])
+  const [x,y,z,op]=[[3,5,2,'＋'],[3,5,2,'－'],[3,9,2,'＋']][variation]
+  const r=x+y,fin=op==='＋'?r+z:r-z,verb=op==='＋'?'加':'减'
+  const contrast=['原算式。21 号存 5，12 号指令要求加上 2。','只改指令。12 号由加法改为减法，三个数保持不变。','只改数据。21 号的内容从 5 变成 9，指令保持不变。']
+  tools.push(`<div class="hw-contrast" role="status">${contrast[variation]}</div>`)
+  const program=['取 20','加 21',verb+' 22','存 23','显 23']
+  const seq=[
+   ['输入三个数',`${x}、${y}、${z} → 主存`,'程序已装入主存。输入经接口和程序处理，三个数分别放进 20、21、22 号单元。23 号先放 0，等着接收最后的结果。',
+    null,[],[20,21,22],'接收输入','输入设备 → 主存',null,null,'等待'],
+   ['装入第一个数',`累加器得到 ${x}`,`先从 10 号单元取出“取 20”并译码，再到 20 号单元读出 ${x}。这个数放进累加器，准备用来做第一次加法。`,
+    10,[10],[20],'读 20 号，装入累加器',`主存 → 累加器　${x}`,x,null,'等待'],
+   ['取加法指令','读 11 号单元','控制器要知道下一步做什么，先从 11 号单元取出指令，放入指令寄存器。此时读出的是“加 21”，还没有拿到要加的那个数。',
+    11,[11],[],'取下一条指令','主存 → 指令寄存器',x,null,'等待'],
+   ['译码','识别“加”和“21”','控制器分析指令。“加”规定这一步要相加，“21”告诉它去哪个地址找数。累加器里的数还没有改变。',
+    11,[11],[],'识别加法，准备读 21 号','解析指令，暂不搬动数据',x,null,'等待'],
+   ['读取操作数',`读 21 号，得到 ${y}`,`这次访问的是 21 号单元，取出的数据是 ${y}。另一个寄存器接收它，现在 ALU 所需的两个数都到齐了。`,
+    11,[],[21],'读 21 号，装入寄存器',`主存 → 寄存器　${y}`,x,y,'等待'],
+   ['第一次加法',`${x} ＋ ${y} ＝ ${r}`,`控制器选择加法，ALU 算出 ${r}。累加器在本步末接收 ${r}，替换先前的 ${x}。留意主存 23 号仍是 0，屏幕也没有显示结果。`,
+    11,[],[],'相加，更新累加器',`ALU → 累加器　${r}`,r,y,`${x}＋${y}＝${r}`],
+   [op==='＋'?'第二次加法':'换成减法',`${r} ${op} ${z} ＝ ${fin}`,`控制器从 12 号取出“${verb} 22”并译码，安排读出 ${z}。累加器把上一步的 ${r} 送回 ALU。运算结束，它接收新结果 ${fin}。`,
+    12,[12],[22],'读 22 号，做'+verb+'法',`ALU → 累加器　${fin}`,fin,z,`${r}${op}${z}＝${fin}`],
+   ['写回主存',`${fin} → 23 号单元`,`执行 13 号单元里的“存 23”。地址线上送 23，数据线上送 ${fin}，控制线上给出写命令。23 号的内容从 0 变为 ${fin}。`,
+    13,[13],[23],'向 23 号写入结果',`累加器 → 主存　${fin}`,fin,z,'等待'],
+   ['显示结果',`屏幕显示 ${fin}`,`“显 23”代表一组输出操作。程序读出 23 号单元的 ${fin}，准备好要显示的内容，经输出接口交给屏幕。到这一步，人才能看到答案。`,
+    14,[14],[23],'读 23 号，安排输出','主存 → 输出接口 → 屏幕',fin,z,'等待']
+  ]
+  const slots=(data,start,lit)=>`<div class="hw-slots">${data.map((v,j)=>`<span class="${lit.includes(start+j)?'hw-lit':''} ${(variation===1&&start+j===12)||(variation===2&&start+j===21)?'hw-var':''}"><small>${j+start}</small><b>${v}</b></span>`).join('')}</div>`
+  seq.forEach(([title,calc,note,pc,p,d,c,path,acc,reg,alu],i)=>{
+   const box=(key,label,value,active)=>`<div data-hw-state="${key}" class="${active?'hw-lit':''}"><small>${label}</small><b>${value??'—'}</b></div>`
+   const screen=`<div class="hw-run">
+    <div class="hw-chiprow">${box('in','输入设备',`${x}、${y}、${z}`,i===0)}${box('out','输出设备',i===8?`显示 ${fin}`:'等待结果',i===8)}</div>
+    <div class="hw-mag"><div class="hw-panelhead"><b>主存</b><span>上面是地址，下面是内容</span></div>
+     <div class="hw-track"><small>指令</small>${slots(program,10,p)}</div>
+     <div class="hw-track"><small>数据</small>${slots([x,y,z,i>=7?fin:0],20,d)}</div>
+    </div>
+    <div class="hw-run-cpu">
+     <div class="hw-panelhead"><b>控制器</b><span>${pc==null?'程序已就绪':'当前指令　'+program[pc-10]}</span></div>
+     <div class="hw-command">${c}</div>
+     <div class="hw-panelhead"><b>运算器</b><span>本步结束时</span></div>
+     <div class="hw-chiprow">${box('reg','寄存器',reg,i===4||i===6)}${box('alu','ALU',alu,i===5||i===6)}${box('acc','累加器',acc,[1,5,6,7].includes(i))}</div>
+    </div>
+    <div class="hw-path">${path}</div></div>`
+   lab(title,calc,note,screen)
+  })
+  break
  }
  case '12':{
   const v=choose('task','示例',['写文档','查询成绩','编译程序']);

@@ -35,8 +35,9 @@ def material():
         if code in ('41','64','71'):g['steps']=g['steps'][:-1]
         if code=='83':g['steps'][-1]=g['steps'][-1].split('。例 8.3')[0]+'。'
         if code=='93':g['steps'][-1]=g['steps'][-1].split('。看完')[0]+'。'
-        if code=='11':g['question']='电脑算出了 8。ALU 完成加法后，哪些部件还要继续工作？'
-        if code=='11':g['steps']=['寄存器先保存运算结果，暂时不必送到外部设备。','控制器继续安排结果的写回和送出。输出设备将结果呈现给使用者。','这说明 ALU 只是运算器中负责计算的一部分。控制器负责协调，不能代替 ALU 做运算。']
+        if code=='11':
+            example=g.pop('walkthrough')
+            g['question'],g['steps']=example['prompt'],example['lines']
         if code=='33':g['steps'][2]=g['steps'][2].split('图 3.11')[0]
         if code=='53':g['steps'][2]='变址间址先查 M[2100] 得 EA＝200，再查 M[200] 得操作数 500。'
         if code=='64':g['steps'][1]='2⁷＝128＜130≤256＝2⁸，下址字段至少需要 8 位。'
@@ -64,8 +65,8 @@ def material():
 
 def render():
     data=material()
-    scripts=['core','records','scenes','reader']
-    styles=['reader']
+    scripts=['core','records','scenes','hardware','reader']
+    styles=['reader','hardware']
     if PRIVATE:
         scripts[1:1]=['sync-crypto','sync-model','sync','sync-ui','archive']
         styles+=['sync','archive']

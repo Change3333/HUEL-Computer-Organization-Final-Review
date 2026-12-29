@@ -75,7 +75,7 @@ function readerPage(g){
  return `<article class="shell lesson" data-code="${g.code}">
  <div class="readpath"><nav class="breadcrumb" aria-label="当前位置">${act('chroot/'+g.ch,'第 '+g.ch+' 章','bare')}<i>/</i><span>${esc(c.title)}</span><i>/</i><span>${esc(g.sec)}</span></nav>${bookLink(g)}</div>
  <h1>${esc(g.title)}</h1>
- <p class="lead">${asText(g.lead)}</p>
+ ${g.code==='11'?hardwareLesson.render(g):`<p class="lead">${asText(g.lead)}</p>
  <div class="plain"><b>通俗理解</b><p>${asText(g.plain)}</p></div>
  <section class="visual" aria-label="分步演示" id="visual"><div class="hrow"><h2>${esc(g.caption)}</h2><span id="nsteps"></span></div><div class="sim" id="sim"></div></section>
  <section class="reason" id="explain"><h2>知识点讲解</h2>
@@ -83,9 +83,10 @@ function readerPage(g){
  ${g.formula.length?'<div class="formula">'+g.formula.map(s=>'<div>'+asText(s)+'</div>').join('')+'</div>':''}
  </section>
  ${example(g)}
- <div class="pit"><b>容易出错的地方</b><p>${asText(g.warn)}</p></div>
+ <div class="pit"><b>容易出错的地方</b><p>${asText(g.warn)}</p></div>`}
  <section class="exercises" id="practice"><div class="hrow"><h2>配套练习</h2><span id="result-count"></span></div>
  ${[0,1].map(i=>`<article class="quiz" id="q${i}">${question(g,i)}</article>`).join('')}
+ ${g.code==='11'?hardwareLesson.review(g):''}
  </section>
  <div class="endrow" id="endrow">${endrow(g)}</div>
  <nav class="neighbors" aria-label="前后知识点">${nav(prev,true)}${next?nav(next,false):act('records','回看练习记录 '+go,'linebtn')}</nav>
@@ -137,6 +138,7 @@ icons.backStep='M5 5v14M19 6L9 12l10 6V6z'
 icons.nextStep='M19 5v14M5 6l10 6-10 6V6z'
 const controls=(id,pic,title)=>act('sim/'+id,icon(pic,18),'ctrl '+id,'aria-label="'+title+'" title="'+title+'"')
 function mountScene(g){
+ if(g.code==='11')hardwareLesson.bind()
  scene={code:g.code,config:{},at:0,rate:1,timer:0,model:createScene(g.code)}
  $('#sim').innerHTML=`<div class="stage-grid"><div class="canvas"><div class="options" id="options"></div><div class="picture" id="picture"></div></div>
  <div class="trace"><b class="trace-title">分步讲解</b><div id="steps"></div></div></div>
@@ -203,7 +205,7 @@ function tweak(key,value,control){
  if(dial){
   const box=document.createElement('div');box.innerHTML=scene.model.tools
   control.nextElementSibling.textContent=$('[data-dial="'+key+'"]',box).nextElementSibling.textContent
- }else if(control.hasAttribute('data-pick')&&!['sign','flag','start'].includes(key))scene.at=0
+ }else if(scene.code!=='11'&&control.hasAttribute('data-pick')&&!['sign','flag','start'].includes(key))scene.at=0
  paintScene(true,dial)
  if(!dial){
   const selector=key==='bits'?'[data-bit="'+control.dataset.bit+'"]':'[data-pick="'+key+'"][data-val="'+value+'"]'
@@ -255,6 +257,7 @@ async function associate(file){
  }
 }
 function refreshBook(){
+ if(activeTopic?.code==='11')hardwareLesson.refresh()
  if(activeTopic&&$('.readpath .paperlink'))$('.readpath .paperlink').outerHTML=bookLink(activeTopic)
 }
 function search(){
@@ -269,7 +272,7 @@ function showHits(value){
   if(!s)return true
   if(ex)return g.models?.includes(ex[1])
   if(itemMatch)return (s.startsWith('pdf')?g.pdf:g.book).split('、').some(pair=>{const [a,b]=pair.split('～').map(Number);return a<=+itemMatch[1]&&+itemMatch[1]<=(b||a)})
-  return normalize([g.title,g.sec,g.short,g.src,g.lead,g.plain,g.parts.flat().join(''),g.steps.join(''),g.question,g.warn,CH[g.ch-1].title,'第'+g.ch+'章',...(g.models||[])].join(' ')).includes(s)
+  return normalize([g.title,g.sec,g.short,g.src,g.lead,g.plain,...(g.code==='11'?['图1.1 图1.2 图1.3 图1.4 图1.5',...g.overview.flat(),...g.review.flat()]:[]),g.parts.flat().join(''),g.steps.join(''),g.question,g.warn,CH[g.ch-1].title,'第'+g.ch+'章',...(g.models||[])].join(' ')).includes(s)
  })
  searchIndex=0
  $('#hits').innerHTML=found.length?found.map((g,i)=>`<a class="result ${i?'':'pick'}" href="#${navTarget(g)}"><span class="residx">${g.sec}</span><span>${esc(g.title)}<small>${esc(g.src)}　·　教材 ${g.book} 页</small></span>${icon('chev',16)}</a>`).join(''):'<p class="noitems">没找到匹配的内容，试试知识点、例题号或教材页码。</p>'
